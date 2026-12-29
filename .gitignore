@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# cle de signature : jamais dans le depot
+*.jks
+*.keystore

@@ -1,0 +1,3 @@
+// Toutes les images des matieres et objets, dans un seul fichier
+let P=null;const lit=async()=>{const r=await fetch('data/images.bin');if(!r.ok)throw Error('images : '+r.status);const b=await r.arrayBuffer(),l=new DataView(b).getUint32(0,true);return{b,o:4+l,h:JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,l)))}};
+export const image=async n=>{const{b,o,h}=await(P??=lit()),e=h[n];if(!e)throw Error('image manquante : '+n);const u=URL.createObjectURL(new Blob([new Uint8Array(b,o+e[0],e[1])],{type:'image/webp'})),i=new Image();await new Promise((ok,ko)=>{i.onload=ok;i.onerror=()=>ko(Error('image illisible : '+n));i.src=u});URL.revokeObjectURL(u);return i};
