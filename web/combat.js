@@ -22,18 +22,18 @@ export class Ennemi{
  lance(dir,f,h){this.va('vole','e_vole',.06,{force:true});this.vx=dir.x*f;this.vz=dir.z*f;this.vy=h;this.sol=false;this.o.rotation.y=Math.atan2(-dir.x,-dir.z);this.choc=0}
  meurt(dir,f=1,h=0){const J=this.J;this.pv=0;this.p.eteint=1;this.vivant=false;J.son.voix(this.voix,this.pan(),.8);if(f>=1||!this.sol)this.lance(dir,5.5+f*2.4,2.8+h);else{this.va('mort',Math.random()<.5?'e_mort':'e_mort2',.14,{force:true});this.vx=dir.x*2.4;this.vz=dir.z*2.4}this.o.rotation.y=Math.atan2(-dir.x,-dir.z);this.tmort=0;J.surNeutre(this);J.surMort(this);return true}
  maj(dt){const J=this.J,H=J.H,P=this.pos,p=this.p,t=this.t;this.te+=dt;this.flash=Math.max(0,(this.flash||0)-dt*5);this.vu=Math.max(0,(this.vu||0)-dt);this.inv=Math.max(0,(this.inv||0)-dt);
-  const dx=H.pos.x-P.x,dz=H.pos.z-P.z,d=Math.hypot(dx,dz),dy=H.pos.y-P.y,cap=Math.atan2(dx,dz);let vx=0,vz=0,tourne=0;
+  const dx=H.pos.x-P.x,dz=H.pos.z-P.z,d=Math.hypot(dx,dz),dy=H.pos.y-P.y,cap=Math.atan2(dx,dz);let vx=0,vz=0,tourne=0,court=0,ge=null;const jo=(n,f)=>{ge=[n,f]};
   if(this.tmort!==undefined){this.tmort+=dt;if(this.tmort>9){this.o.position.y-=dt*.25;if(this.tmort>12)this.fini=true;p.maj(dt);return}}
   switch(this.etat){
    case'garde':{p.joue(this.r_,.3);if(J.libre&&!J.cine&&(this.gr?.alerte||d<(this.gr?.vue??11)&&Math.abs(dy)<4&&(d<4||Math.abs(angle(cap-this.o.rotation.y))<1.5)&&J.voit(P,H.pos))){this.gr&&(this.gr.alerte=true);this.va('approche','e_garde',.2);J.son.voix(this.voix,this.pan(),.35);J.cri('alerte',P)}break}
-   case'approche':{tourne=7;const lib=J.libre&&!J.cine;if(!lib){p.joue(this.g_,.25);break}
+   case'approche':{tourne=7;const lib=J.libre&&!J.cine;if(!lib){jo(this.g_,.25);break}
      // l'approche lente du heros use les nerfs
      if(d<9&&H.vit>.4&&H.vit<2.6)this.effraie(dt*.035);
-     const crain=!t.boss&&this.cour<.32;if(crain&&this.te>.5&&d<6){p.joue('e_recule',.25);vx=-dx/d*1.5;vz=-dz/d*1.5;this.te2-=dt*.4;this.tremble=1;if(this.te2<0&&Math.random()<.5){this.va('peur','e_peur',.25);this.te2=alea(...t.cad)}}
-     else if(t.tir){this.te2-=dt;const v=J.voit(P,H.pos);if(d>15||!v){p.joue('e_course',.2);vx=dx/d*t.v;vz=dz/d*t.v}else if(d<5&&!crain){p.joue('e_recule',.25);vx=-dx/d*1.5;vz=-dz/d*1.5}else p.joue('e_vise',.2);if(this.te2<0&&v&&J.jetonTir(this))this.va('vise','e_vise',.12)}
+     const crain=!t.boss&&this.cour<.32;if(crain&&this.te>.5&&d<6){jo('e_recule',.25);vx=-dx/d*1.5;vz=-dz/d*1.5;this.te2-=dt*.4;this.tremble=1;if(this.te2<0&&Math.random()<.5){this.va('peur','e_peur',.25);this.te2=alea(...t.cad)}}
+     else if(t.tir){this.te2-=dt;const v=J.voit(P,H.pos);if(d>15||!v){court=1;vx=dx/d*t.v;vz=dz/d*t.v}else if(d<5&&!crain){jo('e_recule',.25);vx=-dx/d*1.5;vz=-dz/d*1.5}else jo('e_vise',.2);if(this.te2<0&&v&&J.jetonTir(this))this.va('vise','e_vise',.12)}
      else{this.te2-=dt;const lim=J.jeton(this)?1.55:3.2+(this.cote+1)*.5,ct=this.cote;
-      if(d>lim+3){p.joue('e_course',.2);vx=dx/d*t.v;vz=dz/d*t.v}else if(d>lim+.25){p.joue('e_avance',.25);vx=dx/d*1.7;vz=dz/d*1.7}
-      else if(d<lim-1){p.joue('e_recule',.25);vx=-dx/d*1.4;vz=-dz/d*1.4}else if(this.te2>.45||t.boss){if((this.tc_=(this.tc_??alea(.5,2))-dt)<0){this.tc_=alea(.8,2.6);this.im_=!this.im_;if(Math.random()<.4)this.cote*=-1}if(this.im_)p.joue(this.g_,.25);else{p.joue(ct>0?'e_cote_d':'e_cote_g',.25);vx=dz/d*ct*.95;vz=-dx/d*ct*.95}}else p.joue(this.g_,.25)
+      if(d>lim+3){court=1;vx=dx/d*t.v;vz=dz/d*t.v}else if(d>lim+.25){jo('e_avance',.25);vx=dx/d*1.7;vz=dz/d*1.7}
+      else if(d<lim-1){jo('e_recule',.25);vx=-dx/d*1.4;vz=-dz/d*1.4}else if(this.te2>.45||t.boss){if((this.tc_=(this.tc_??alea(.5,2))-dt)<0){this.tc_=alea(.8,2.6);this.im_=!this.im_;if(Math.random()<.4)this.cote*=-1}if(this.im_)jo(this.g_,.25);else{jo(ct>0?'e_cote_d':'e_cote_g',.25);vx=dz/d*ct*.95;vz=-dx/d*ct*.95}}else jo(this.g_,.25)
       if(d<2.1&&Math.abs(dy)<1.2&&this.te2<0&&J.jeton(this)){this.porte=false;this.va('attaque',t.geste[Math.random()*t.geste.length|0],.14,{force:true,vit:t.boss?1.25:1});this.J.son.geste(.7,this.pan())}}
      if(t.boss&&(this.tb=(this.tb??5)-dt)<0&&d>3&&lib){this.tb=alea(5,8)*J.rage();J.son.voix(2,this.pan(),1);this.va('bond','air',.1,{force:true})}
      // obstacle entre lui et le heros : il le contourne
@@ -52,14 +52,19 @@ export class Ennemi{
    case'sol':if(this.te>.5+(this.cour<.3?.8:0))this.va('releve','e_releve',.12);break;
    case'releve':if(p.fini())this.va('approche','e_garde',.15);break;
    case'peur':tourne=3;this.tremble=1;if(this.te>1.8)this.va('approche','e_garde',.25);break;
-   case'fuite':{const l=d||1;let a=Math.atan2(-dx,-dz)+this.cote*.35;this.o.rotation.y+=angle(a-this.o.rotation.y)*Math.min(1,dt*8);{const v=p.piste.c.nom==='sprint'?5.8:4.7;vx=Math.sin(this.o.rotation.y)*v;vz=Math.cos(this.o.rotation.y)*v}if(this.te>6||d>38)this.fini=true;if(this.te>1&&this.bute){this.cote*=-1;this.te+=.4;if((this.nb=(this.nb||0)+1)>40&&!J.ville)this.va('rend','e_rend',.2)}break}
+   case'fuite':{const l=d||1;let a=Math.atan2(-dx,-dz)+this.cote*.35;this.o.rotation.y+=angle(a-this.o.rotation.y)*Math.min(1,dt*8);{const v=this.vf??=4.6+Math.random()*1.3;court=1;vx=Math.sin(this.o.rotation.y)*v;vz=Math.cos(this.o.rotation.y)*v}if(this.te>6||d>38)this.fini=true;if(this.te>1&&this.bute){this.cote*=-1;this.te+=.4;if((this.nb=(this.nb||0)+1)>40&&!J.ville)this.va('rend','e_rend',.2)}break}
    case'mort':{const k=Math.exp(-dt*6);this.vx*=k;this.vz*=k;P.x+=this.vx*dt;P.z+=this.vz*dt;J.C.pousse(P,.3,.6);break}
    case'libre':break}
   if(['rend','fuite'].includes(this.etat)&&p.mesh.arme?.visible){p.mesh.arme.visible=false;J.son.disque(3,this.pan());J.fx.poussiere(P,3,.2)}
   if(this.etat!=='attaque'&&this.etat!=='vise')this.alarme=0;
+  if(!['vole','mort','libre'].includes(this.etat)){const x0=P.x,z0=P.z;
+   // sa masse : il prend et perd sa vitesse, et sa course vient des captures comme celle du heros
+   {const w=this.w??=[0,0],V_=Math.hypot(vx,vz),W=Math.hypot(w[0],w[1]);if(['approche','fuite'].includes(this.etat)&&(court&&V_>2.1||p.piste.mm&&W>1.5)){ge=null;const a=p.bouge(),Y=this.o.rotation.y,S=Math.sin(Y),K=Math.cos(Y),lo=(x,z)=>[x*K-z*S,x*S+z*K],dv=V_>.5&&court?angle(Math.atan2(vx,vz)-Y):0;a.per=.15;a.maj(dt,lo(w[0],w[1]),lo(vx*.95,vz*.95),dv,.18,.16);const A=Math.hypot(a.va[0],a.va[1]);a.k+=((A>.6&&V_>.6?Math.max(.85,Math.min(1.2,V_/A)):1)-a.k)*Math.min(1,dt*8);const e=p.k*p.ech*a.k,ax=(a.va[0]*K+a.va[1]*S)*e,az=(a.va[1]*K-a.va[0]*S)*e,q=1-Math.exp(-dt*14);let gx=((vx+ax)*.5-w[0])*q,gz=((vz+az)*.5-w[1])*q;const g=Math.hypot(gx,gz),l=17*dt;if(g>l){gx*=l/g;gz*=l/g}w[0]+=gx;w[1]+=gz;if(court)tourne=0;this.o.rotation.y+=dv*Math.min(1,dt*6);a.c.nom=V_<5.9?'course':'sprint'}
+    else if(['touche','attaque','libre'].includes(this.etat)){w[0]=vx;w[1]=vz}else{const gx=vx-w[0],gz=vz-w[1],g=Math.hypot(gx,gz),l=Math.min(1,11*dt/(g||1));w[0]+=gx*l;w[1]+=gz*l}
+    vx=w[0];vz=w[1]}if(ge&&this.etat==='approche')p.joue(...ge);
+   P.x+=vx*dt;P.z+=vz*dt;this.bute=J.C.pousse(P,this.r,1.6);J.C.pente(P,x0,z0);const s=J.C.sol(P.x,P.z,P.y,.6);if(P.y>s+.02){this.vy-=18*dt;P.y=Math.max(s,P.y+this.vy*dt);if(P.y===s)this.vy=0}else{P.y=s;this.vy=0}}
   if(tourne)this.o.rotation.y+=angle(cap-this.o.rotation.y)*Math.min(1,dt*tourne);
-  if(!['vole','mort','libre'].includes(this.etat)){const x0=P.x,z0=P.z;P.x+=vx*dt;P.z+=vz*dt;this.bute=J.C.pousse(P,this.r,1.6);J.C.pente(P,x0,z0);const s=J.C.sol(P.x,P.z,P.y,.6);if(P.y>s+.02){this.vy-=18*dt;P.y=Math.max(s,P.y+this.vy*dt);if(P.y===s)this.vy=0}else{P.y=s;this.vy=0}}
-  if(p.piste.c.v){const v=Math.hypot(vx,vz)/Math.abs(p.piste.c.v);p.piste.vit=v>.05?Math.max(.5,Math.min(1.7,v)):1}p.ancre=['vole','mort','sol','releve','bond'].includes(this.etat)?2:1;
+  if(p.piste.c.v&&!p.piste.mm){const v=Math.hypot(vx,vz)/Math.abs(p.piste.c.v);p.piste.vit=v>.05?Math.max(.5,Math.min(1.7,v)):1}p.ancre=['vole','mort','sol','releve','bond'].includes(this.etat)?2:1;
   p.regard[0]=['approche','vise','peur'].includes(this.etat)?Math.max(-.7,Math.min(.7,angle(cap-this.o.rotation.y))):0;p.maj(dt)}
  retire(){this.p.retire()}
 }

@@ -21,6 +21,11 @@ def corps(nom,a,b,vit=1.,sens=1,fps=30,**k):
     c=coupe(nom,a,b,vit=vit,fps=fps,**k);d=c['d'];c.pop('m')
     if sens<0: c['L']=c['L'][::-1];c['K']=c['K'][::-1];d=d[::-1].copy()
     c['d']=d;return c
+def saut(nom,a,b,traj=True,**k):
+    """saut : de l'appel a la reception. La hauteur est rendue au jeu (la pesanteur la calcule), il ne reste que la pose"""
+    if traj: c=prise(nom,4)['P'];q=c[b,0]-c[a,0];k['lacet']=float(np.arctan2(q[0],q[2]))
+    else: k['lacet']=float(cap(prise(nom,4))[a])
+    c=coupe(nom,a,b,fps=30,sol=False,**k);c.pop('m');d=c['d'];n=len(d);W,P=chaine(c['L'],d);print(nom,'appel',[round(float(P[0,IB['foot.'+z],1]),2) for z in'LR'],'reception',[round(float(P[-1,IB['foot.'+z],1]),2) for z in'LR'],'haut',d[:,1].round(2).tolist()[::4]);d[:,1]=np.linspace(min(d[0,1],0),min(d[-1,1],0),n);return c
 def haut(bas,g,part=1.):
     """jambes d'une prise, haut du corps d'une autre"""
     A=fait(('',bas))[1];G=fait(('',g))[1];n=len(A['L']);ng=len(G['L'])-1;L=A['L'].copy();r=max(1,round((n-1)/ng))*ng/(n-1);Wa,_=chaine(A['L'],A['d']);Wg,_=chaine(G['L'],G['d'])
@@ -59,9 +64,9 @@ def geste(nom):
     for m,s in({'cri':((0,1),),'recoit':(),'garde':()}.get(nom,((0,1),(n-1,-1)))): # raccord exact avec repos
         for u in range(12): i=m+s*u;g=1-u/12;g=g*g*(3-2*g);r['L'][i]=mel(r['L'][i],r0['L'][(i if s>0 else (N-u))%N],g);r['d'][i]=r['d'][i]*(1-g)+r0['d'][(i if s>0 else (N-u))%N]*g
     return r
-FN=dict(g=geste,b=boucle,c=coupe,f=frappe,t=tenue,o=corps,h=haut)
+FN=dict(s=saut,g=geste,b=boucle,c=coupe,f=frappe,t=tenue,o=corps,h=haut)
 B=lambda *a,**k:('b',a,k);C=lambda *a,**k:('c',a,k);F=lambda *a,**k:('f',a,k);T=lambda *a,**k:('t',a,k);O=lambda *a,**k:('o',a,k);M=lambda *a,**k:('h',a,k)
-G=lambda *a,**k:('g',a,k);EG=B('14_01',285,345,18,46,fond=6,main=PO)
+G=lambda *a,**k:('g',a,k);X_=lambda *a,**k:('s',a,k);EG=B('14_01',285,345,18,46,fond=6,main=PO)
 LISTE=dict(
  # --- Duan
  marche=B('08_01',0,69,28,40,vit='av',main=PO,tete=3,serre=(9.,9.,6.),ballant=(.68,.62),releve=(.6,)),course=B('16_45',0,33,16,24,vit='av',main=PO,fond=5,serre=(9.,4.)),sprint=B('143_01',0,24,17,20,vit='av',main=PO,fond=3,serre=(9.,4.)),recul=B('143_39',30,150,28,44,vit='ar',main=PO,serre=(8.,7.),releve=(.6,)),
@@ -73,6 +78,7 @@ LISTE=dict(
  coup9=F('135_11',142,176,152,'RightToeBase',main=PO,avant=.28),coup10=F('135_11',316,350,326,'LeftToeBase',main=PO,avant=.28),coup11=F('135_01',928,965,939,'RightToeBase',main=PO,avant=.29),coup12=F('143_24',63,96,74,'LeftToeBase',main=PO,avant=.27),coup13=F('144_09',412,445,423,'LeftToeBase',main=PO,avant=.29),
  lourd=F('90_05',56,98,79,'LeftToeBase',main=PO,avant=.56),plonge=('v','lourd'),onde=F('118_01',88,140,118,'LeftToeBase',main=PO,avant=.62),
  esquive=C('127_23',9,60,vit=2.,main=PO,lacet='traj'),esquive_ar=C('17_10',170,196,vit=1.7,main=PO),bouclier=C('144_26',34,46,vit=1.5,main=PO),
+ saut=X_('127_26',17,35,main=PO,serre=(6.,4.)),saut2=X_('49_05',12,28,main=PO,serre=(6.,4.)),saut3=X_('127_21',18,33,main=PO,serre=(6.,4.)),saut0=X_('16_03',45,64,traj=False,main=PO,serre=(8.,6.)),recep=C('16_03',62,92,vit=1.25,main=SO,lacet='f0'),
  impulsion=C('13_11',50,60,main=PO,vit=1.3),air=T('13_11',62,67,1.6,main=PO),reception=C('13_11',74,96,vit=1.35,main=PO),genou=M(T('23_03',62,112,5.,main=SO),('v','genou')),pleure=M(T('23_03',62,112,5.,main=SO),B('79_72',84,212,48,118,fond=10,main=SO),mains=dict(L=dict(ext=10.,av=38.,ext2=-6.,av2=88.),R=dict(ext=4.,av=58.,ext2=-27.,av2=166.,tor2=30.))),exec=F('02_05',284,322,303,'RightHand',main=PO,avant=.42),parapluie=('v','e_garde'),
  # --- Crocs Noirs
  e_repos=B('139_02',5,232,90,200,fond=18,main=SO,debout=dict(appui=-.4,dos=-1.,larg=.29,avance=.04,ouv=(16,9),bras={'*':dict(ext=11.,ext2=5.,av2=16.)})),e_repos2=T('40_10',374,408,6.,main=SO),e_repos3=B('111_28',290,470,70,160,fond=16,main=SO),
@@ -92,6 +98,7 @@ def fait(x):
     n,(t,a,k)=x if len(x[1])==3 else (x[0],(*x[1],{}));k=dict(k);te=k.pop('tete',0)
     if t=='v': q,d=vieux(a);o=V0['clips'][a];return n,dict(L=Ro.from_quat(q.reshape(-1,4)).as_matrix().reshape(len(q),NO,3,3),d=d,K=np.zeros((len(q),2),bool),fps=30,**{z:o[z] for z in('impact','portee') if z in o})
     if k.get('lacet')=='f': k['lacet']=float(cap(prise(a[0],4))[a[1]])
+    if k.get('lacet')=='f0': k['lacet']=float(cap(prise(a[0],4))[a[1]+6])
     if k.get('lacet')=='traj': c=prise(a[0],4)['P'];q=c[a[2],0]-c[a[1],0];k['lacet']=float(np.arctan2(q[0],q[2]))
     if 'vers' in k: k['lacet']=orient(a[0],*k.pop('vers'))
     if 'couche' in k: k['lacet']=orient(a[0],k.pop('couche')[0],'couche')
