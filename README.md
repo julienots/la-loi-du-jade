@@ -11,6 +11,8 @@ Version 2.2. Android 8 ou plus, en paysage, sans connexion.
 - **Navigateur** : servir le dossier `web/` (three.js 0.170 est chargé par `index.html`), par exemple `python3 -m http.server -d web`.
 
 ## Dossiers
+
+- `godot/` : la version Godot 4.8 en cours de bascule (voir `godot/CAHIER.md`). Ouvrir le dossier dans Godot, ou `godot --path godot`.
 - `web/` : le jeu (JavaScript, three.js, WebGL2) et ses données dans `web/data/`
 - `src/` : scripts Blender et Python qui fabriquent personnages, bâtiments, gestes et textures
 - `textures/` : textures sources

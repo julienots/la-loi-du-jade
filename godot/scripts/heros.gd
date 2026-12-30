@@ -1,0 +1,288 @@
+# Duan Kuo : deplacement, combat, anneaux
+class_name Heros
+const COUPS:=["coup1","coup2","coup1b","coup2b","coup5","coup6","coup7","coup8","coup3","coup4","coup3b","coup4b","coup9","coup10","coup11","coup12","coup13"]
+const DEG:=[0,17,17,20,30]
+var J:Jeu;var p:Corps;var a:Anneaux;var vx:=0.0;var vz:=0.0;var vy:=0.0;var sx:=0.0;var sz:=0.0;var vit:=0.0;var etat:="libre";var te:=0.0;var sol:=true;var pv:=120.0;var pvm:=120.0;var en:=100.0;var enm:=100.0;var inv:=0.0;var combo:=0;var dernier:=9.0;var guide:=false;var tG:=0.0;var parti:=false;var r:=.34
+var cib=null
+var ex=null
+var imp:=.2;var por:=1.2;var tou:="wrist.R";var porte:=false;var vus:=[];var saut2:=0;var tl:=0.0;var tS:=0.0;var tE:=0.0;var tO:=0.0;var tamp:=0.0;var tB:=0.0;var roule:=false;var elan_:=0.0;var vs0:=7.6;var planant:=false;var grimpe:=false;var tg:=0.0;var tr:=0.0;var na:=0;var pf:=0;var cp:=1.0;var y0:=0.0;var ux:=0.0;var uz:=0.0;var repos:=0.0;var sang:=0.0;var trace:=false
+func _init(j:Jeu)->void:
+	J=j;p=Corps.new("duan");J.add_child(p);p.solf=func(x,z,y):return J.C.sol(x,z,y,.34)
+	p.joue("repos",0);p.maj(0);a=Anneaux.new(p);J.add_child(a);a.pose(0,Vector3.ZERO)
+	for d in a.d:for q in d.h.size():d.h[q]=d.x
+	a.mur=func(u,v):return J.C.rayon(u,v,.03)
+	a.sur_mur.connect(func(x,d):
+		if J.t-d.tm>.12:d.tm=J.t;J.fx.gerbe(x,7,Vector3.ZERO,3.5);J.son("ricochet",x,.5))
+	a.depart.connect(func(d):J.son("sort",d.x,.45,1+d.k*.06);p.encaisse(d.c,-.22))
+	a.retour.connect(func(d,plein):J.son("claque",d.x,.8 if plein else .45,(.92 if plein else 1.1)+d.k*.05);p.encaisse(d.c,1.15 if plein else .62);J.fx.gerbe(d.x,14 if plein else 6,Vector3(0,.5,0),2.6);J.fx.lueur(d.x,1.5 if plein else .7);J.vibre(28 if plein else 9);J.secoue(.05 if plein else 0.0))
+	a.touche.connect(J.coupe_anneau)
+	a.trace_finie.connect(func():J.trait_fini())
+func pos()->Vector3:return p.position
+func place(x:Vector3,ry:=0.0)->void:p.position=x;p.rotation.y=ry;vx=0;vz=0;vy=0;p.pinit=false;y0=ry
+func va(e:String,geste:="",fondu:=.18,o:={})->void:
+	etat=e;te=0
+	if geste!="":p.joue(geste,fondu,o)
+static func lis(x:float,y:float,k:float,dt:float)->float:return x+(y-x)*(1-exp(-dt*k))
+func dirv()->Vector3:
+	var c:=J.cmd
+	if c.x==0 and c.y==0:return Vector3(sin(p.rotation.y),0,cos(p.rotation.y))
+	var y:float=J.cy;return Vector3(-c.x*cos(y)+c.y*sin(y),0,c.x*sin(y)+c.y*cos(y)).normalized()
+func choisit()->String:
+	var P:=pos();var e=cib;var d:=Vector2(e.pos().x-P.x,e.pos().z-P.z).length() if e!=null else 1.6;var av:String=Base.clips[vus[-1]].touche if vus.size() and combo>1 else "";var bas:bool=e!=null and(e.etat=="sol" or e.pos().y<P.y-.35);var b:=1e9;var n:="coup1"
+	for k in COUPS:
+		var c:Dictionary=Base.clips[k];var pied:bool=c.touche[0]=="f";var s:=randf()*.75+absf(minf(d,2.2)-c.portee*(1.12 if pied else .95))*.7
+		if vus.has(k):s+=3
+		if combo==4 or(combo==1 and(d>2.1 or vit>5.2)):s+=0.0 if pied else 2.0
+		elif pied:s+=.55 if combo==3 else 1.5
+		if av!="" and av.right(1)==String(c.touche).right(1) and pied==(av[0]=="f"):s+=1.2
+		if bas and not pied:s+=1
+		if s<b:b=s;n=k
+	vus.append(n)
+	if vus.size()>4:vus.pop_front()
+	return n
+func contacte(e)->void:p.contact=null if e==null else {"t":0.0,"im":imp,"os":tou,"cible":func():return e.p.os("spine03" if tou[0]=="f" else "spine01",Vector3(0,.04,.1))}
+func coup()->void:
+	combo=combo%4+1 if dernier<.75 else 1;cib=J.vise_proche(dirv(),pos(),3.8);var n:=choisit();var c:Dictionary=Base.clips[n];porte=false;va("coup",n,.13,{"force":true,"vit":1.12});tou=c.touche;imp=c.impact/1.12;por=c.portee;contacte(cib);J.son("geste",pos(),.5,randf_range(.95,1.1))
+func lourd()->void:cib=J.vise_proche(dirv(),pos(),6);porte=false;va("lourd","lourd",.22,{"force":true,"vit":1.05});var c:Dictionary=Base.clips.lourd;imp=c.impact/1.05;por=c.portee;tou=c.touche;contacte(cib);a.figure("poing",{"im":imp,"T":imp+.24,"os":"foot.L"});J.son("geste",pos(),.6,.7);combo=0
+func execute(e)->void:ex=e;porte=false;var d:Vector3=e.pos()-pos();p.tourne(atan2(d.x,d.z),.08);va("exec","exec",.12,{"force":true,"vit":.9});tou=Base.clips.exec.touche;imp=Base.clips.exec.impact/.9;por=1.45;inv=1.4;J.ralenti(.35,.7);e.etat="touche";contacte(e)
+func esquive()->void:
+	var d:=dirv();roule=J.cmd.x!=0 or J.cmd.y!=0
+	if roule:p.tourne(atan2(d.x,d.z),.05)
+	if guide:lache_guide()
+	va("esquive","esquive" if roule else "esquive_ar",.13,{"force":true,"vit":1.12 if roule else 1.1});inv=.52 if roule else .42;J.son("geste",pos(),.4,1.3)
+func onde()->void:
+	if en<28:J.vide();return
+	en-=28;porte=false
+	if guide:lache_guide()
+	va("onde","onde",.08,{"force":true,"vit":1.15});imp=Base.clips.onde.impact/1.15;inv=.5;a.figure("onde",{"im":imp,"R":6.5,"T":imp+.5});J.son("charge",pos(),.7)
+func souffle(R:float,dg:float,f:=1.0)->void:
+	var P:=pos()
+	if a.fg==null or a.fg.n!="onde":a.figure("onde",{"im":.001,"R":R,"T":.46})
+	J.fx.onde(P,R,.6);J.fx.onde(P,R*.6,.45);J.fx.poussiere(P,26,R*.55);J.fx.gerbe(P+Vector3(0,.2,0),30,Vector3(0,.7,0),7);J.fx.lueur(P+Vector3(0,.6,0),6);J.son("onde",P,1);J.secoue(.55);J.gel=.09;J.ralenti(.35,.35);J.herbe_onde(P,R*1.7)
+	for d in a.d:d.flash=1
+	for e in J.E.duplicate():
+		var v:Vector3=e.pos()-P;var l:=Vector2(v.x,v.z).length()
+		if e.vivant and l<R and absf(v.y)<3:e.touche(dg*(1-.4*l/R),Vector3(v.x,0,v.z).normalized(),f*(1.25-.5*l/R),1.6);e.effraie(.16)
+func debut_guide()->void:
+	if en<8:J.vide();return
+	guide=true;tG=0;parti=false;p.couche("doigt_lance",.14)
+func lache_guide()->void:
+	guide=false;p.tient("")
+	if a.guide:a.rappel()
+func blesse(dg:float,dir:Vector3,src)->int:
+	if etat=="mort":return 0
+	if inv>0:
+		if etat=="esquive" and te<.26:J.ralenti(.3,.45);en=minf(enm,en+12);J.message("Esquive parfaite")
+		return 0
+	if etat=="parade":
+		p.tourne(atan2(-dir.x,-dir.z),.035);var x:=pos()-dir*.6+Vector3(0,1.2,0);J.fx.gerbe(x,16,-dir+Vector3(0,.3,0),5);J.fx.bulle(x,1.5);J.fx.lueur(x,3);J.son("parade",x,.8)
+		for d in a.d:d.flash=1
+		if te<.30:
+			J.ralenti(.25,.4);J.secoue(.15);J.fx.onde(pos(),3,.4);en=minf(enm,en+18);J.message("Parade parfaite")
+			if src!=null and src.vivant and src.pos().distance_to(pos())<3:src.touche(12,-dir,1);src.effraie(.15)
+			return 2
+		en=maxf(0,en-dg*.6);J.secoue(.08)
+		if en<=0:va("libre")
+		return 1
+	pv-=dg*J.clem;sang=1;var y:=p.rotation.y;p.choc(dir.x*cos(y)-dir.z*sin(y),dir.x*sin(y)+dir.z*cos(y),3.2+dg*.1);repos=0;J.secoue(.12);J.cq+=dir*.16;J.son("coup",pos(),.8,.9);J.vibre(60)
+	if pv<=0:pv=0;arret();va("mort","e_mort",.08,{"force":true});J.defaite();return 0
+	if etat not in["lourd","onde","exec"]and sol and not guide:va("touche","e_touche1" if randf()<.5 else "e_touche2",.05,{"force":true,"vit":1.3});vx=dir.x*2;vz=dir.z*2
+	return 0
+func arret()->void:
+	if guide:lache_guide()
+	vx=0;vz=0
+func cote(k:float)->float:
+	if not sol:return 0
+	var P:=pos();var y:=p.rotation.y;var s:=sin(y)*.45;var c:=cos(y)*.45;return clampf((J.C.sol(P.x+s,P.z+c,P.y+.4,.5)-J.C.sol(P.x-s,P.z-c,P.y+.4,.5))/.9*.26,-.07,.15)*k
+func racine(k:float,dt:float,f:=1.0)->void:var v:=p.rm;var y:=p.rotation.y;vx=lis(vx,(v.y*sin(y)+v.x*cos(y))*f,k,dt);vz=lis(vz,(v.y*cos(y)-v.x*sin(y))*f,k,dt)
+func pivote(y:float,k:float,dt:float)->void:p.rotation.y+=angle_difference(p.rotation.y,y)*(1-exp(-dt*k))
+func foulee(v:float)->void:var P:=pos();J.pas(P,v);cp=-cp;var q:=minf(1.6,v/4.4);J.cq.y-=.011*q;J.crv+=cp*.034*q
+func maj(dt:float)->void:
+	var c:=J.cmd;var P:=pos();te+=dt;dernier+=dt;inv=maxf(0,inv-dt);sang=maxf(0,sang-dt*1.6);repos+=dt
+	if repos>4 and etat!="mort":pv=minf(pvm,pv+dt*(4 if J.combat else 16))
+	if not guide and not trace:en=minf(enm,en+dt*(7 if J.combat else 16))
+	tamp=maxf(0,tamp-dt);tE=maxf(0,tE-dt);tO=maxf(0,tO-dt);tS=maxf(0,tS-dt);tB=maxf(0,tB-dt)
+	if c.presse("frappe"):tamp=.32
+	if c.presse("esquive"):tE=.2
+	if c.presse("onde"):tO=.25
+	if c.presse("saut"):tS=.15
+	if c.presse("guide"):tB=.7
+	if tl>0:tl+=dt
+	var D:=dirv();var am:=0.0 if trace else minf(1,Vector2(c.x,c.y).length());var court:bool=am>.1 and c.sprint
+	var annul:=etat in["libre","parade"]or(etat=="coup" and te>imp+(.24 if combo>2 else .10))or(etat=="lourd" and te>imp+.18)or(etat=="esquive" and te>(.5 if roule else .3))
+	if sol and etat!="mort" and not trace:
+		if tE>0 and(annul or etat=="coup" or(etat=="touche" and te>.12))and etat!="esquive":tE=0;esquive()
+		elif annul and tO>0:tO=0;onde()
+		elif annul and tamp>0 and not guide:
+			tamp=0
+			if J.a_finir!=null:execute(J.a_finir)
+			else:coup()
+		elif etat=="coup" and te>maxf(.34,imp+.12)and c.tient("frappe")and not guide:lourd()
+		elif etat=="libre" and c.tient("parade")and not guide and en>2:va("parade","bouclier",.07,{"force":true,"vit":1.7})
+		if etat in["libre","coup","lourd","parade","esquive"]and tS>0 and annul:
+			if guide:lache_guide()
+			tS=0;saute()
+	elif etat=="air":
+		if tl>0 and tl<.12 and tS>0 and vy<=0:tS=0;tl=0;bondit()
+		elif tamp>0 and te>.12 and P.y-J.C.sol(P.x,P.z,P.y)>1.6:tamp=0;va("plonge","plonge",.08,{"force":true,"vit":.7});vy=-24;a.figure("comete",{"T":2.0})
+		elif c.presse("saut")and saut2<1 and en>=10 and te>.08:
+			saut2+=1;en-=10;vy=11.5;te=0;vs0=vy;p.joue("saut" if vit>2.5 else "saut0",.12,{"force":true});J.fx.onde(P,2.4,.4);a.figure("pieds",{"p":P,"T":.34});J.fx.lueur(P,3);J.fx.gerbe(P,14,Vector3(0,-.6,0),4);J.son("bond",P,.8);vx+=D.x*am*3;vz+=D.z*am*3
+			for d in a.d:d.flash=1
+	if tB>0 and not guide and not trace and(etat in["libre","air"]or annul or(etat=="touche" and te>.15))and c.tient("guide"):
+		tB=0
+		if sol and etat!="libre":va("libre")
+		debut_guide()
+	if guide and not c.tient("guide")and tG>.22:lache_guide()
+	var fn:String=a.fg.n if a.fg!=null else ""
+	if etat=="parade":
+		if fn!="bouclier":a.figure("bouclier",{"T":1e9})
+	elif fn=="bouclier":a.fin_figure()
+	match etat:
+		"libre":
+			var vmax:=1.65 if guide else 7.6 if court else 4.4 if am>.62 else 1.65
+			if P.y<-.08:vmax*=1-.45*minf(1,-P.y/.92)
+			var va_:=am>.1;var V:=(vmax*(1.0 if am>.62 or guide else am/.62)) if va_ else 0.0
+			if va_:
+				var t:=J.C.rayon(P+Vector3(0,.95,0),P+Vector3(D.x*1.1,.95,D.z*1.1))
+				if t.size()and absf(t.n.y)<.4:
+					var f:float=-(t.n.x*D.x+t.n.z*D.z)
+					if f>.3:
+						var q:=clampf((t.t*1.1*f-.37)/.42,0,1);var g:=sqrt(maxf(0,1-f*f));V*=g+(1-g)*q
+						if V<.28:va_=false;V=0
+			var w:=Vector2(D.x,D.z)*V;var hs:=(.20 if V>5 else .13) if va_ else .22 if vit<2.2 else .17;var ks:=1-exp(-dt*.693/hs);sx+=(w.x-sx)*ks;sz+=(w.y-sz)*ks;var acap:=va_ or guide or trace;var cap:float=J.trait_cap if trace else J.cy if guide else atan2(D.x,D.z);vit=Vector2(vx,vz).length();var mm=p.piste.mm
+			if va_ or(vit>.5 and mm!=null)or(mm!=null and not mm.fin and vit>.22)or(mm==null and vit>1.2):
+				var al:=p.en_allure();var Y:=p.rotation.y;var S:=sin(Y);var K:=cos(Y);var q:=.93 if V>3 else 1.0;var dy:=angle_difference(Y,cap) if acap else 0.0
+				al.maj(dt,Vector2(vx*K-vz*S,vx*S+vz*K),Vector2(w.x*K-w.y*S,w.x*S+w.y*K)*q,dy,hs,.14 if V>3 else .11)
+				var A_:=al.va.length();var s:=Vector2(sx,sz).length();var k:=1.0
+				if A_>.6 and s>.6 and va_:k=clampf(s/A_,.88,1.28 if s>A_+1 else 1.14)
+				elif not va_ and A_>.3:k=clampf((s+.45)/A_,.55,1)
+				al.k+=(k-al.k)*(1-exp(-dt*10));var ax:=(al.va.x*K+al.va.y*S)*al.k;var az:=(al.va.y*K-al.va.x*S)*al.k;var m:=.62 if va_ else .72;var e:=1-exp(-dt*24);var g:=Vector2(sx+(ax-sx)*m-vx,sz+(az-sz)*m-vz)*e;g=g.limit_length((23 if g.x*vx+g.y*vz<0 else 27)*dt);vx+=g.x;vz+=g.y
+				var b:=absf(dy);p.rotation.y+=al.w*dt*al.k*(.35 if acap and signf(al.w)!=signf(dy)and b>.12 else 1.0)
+				if acap:pivote(cap,14.0 if trace or guide else 2.2 if b>1.9 and vit>2.2 else 6.0 if b>1.2 else 7.5,dt)
+				al.nom="marche" if vit<2.7 else "course" if vit<5.9 else "sprint";var nv:=al.bits&~pf;pf=al.bits
+				if nv and vit>.5:foulee(vit)
+				tr=0
+			else:
+				vx=lis(vx,0,14,dt);vz=lis(vz,0,14,dt);sx=0;sz=0
+				if acap:pivote(cap,14,dt)
+				var g:="garde" if J.combat or guide or trace else "repos";var c0:String=p.piste.c.nom
+				if c0=="recep" and not p.fini():pass
+				elif g=="repos" and c0.begins_with("attend"):
+					if p.fini():p.joue("repos",.3);tr=0
+				elif c0!=g:p.joue(g,.36);tr=0
+				elif g=="repos":
+					tr+=dt
+					if tr>(11 if na else 5.5):tr=0;na+=1;p.joue("attend2" if na%2 else "attend1",.35,{"force":true})
+		"coup","lourd","exec":
+			var e=ex if etat=="exec" else cib;var s:=1.35 if etat=="exec" else por*.72
+			if e!=null and te<imp:var x:Vector3=e.pos()-P;var d:=maxf(.01,Vector2(x.x,x.z).length());pivote(atan2(x.x,x.z),20,dt);var v:=clampf((d-s)/maxf(.02,imp-te),-2.5,11.0 if etat=="lourd" else 8.5);vx=x.x/d*v;vz=x.z/d*v
+			elif te<imp:
+				if am>.1:pivote(atan2(D.x,D.z),12,dt)
+				racine(12,dt)
+			else:racine(20,dt)
+			if not porte and te>=imp:
+				porte=true;dernier=0;var f:=Vector3(sin(p.rotation.y),0,cos(p.rotation.y));var pt:=p.os(tou);p.choc(0,1,-.9 if etat=="coup" else -1.8);a.elan(tou.right(1))
+				if etat!="coup":a.elan("L" if tou.right(1)=="R" else "R")
+				J.frappe(pt,f,por+(.25 if etat=="coup" else .7),DEG[combo] if etat=="coup" else 46,(1.15 if combo==4 else 0.0) if etat=="coup" else 1.5,ex if etat=="exec" else null)
+				if etat!="coup":J.fx.bulle(pt+f*.8,1.5);J.fx.lueur(pt+f*.8,4);J.fx.poussiere(P+f,8,.8)
+			if p.fini()or(etat=="coup" and te>imp+(.34 if combo>2 else .22)and am>.3):va("libre")
+		"esquive":
+			racine(26,dt,1.12)
+			if p.fini()or(te>(.62 if roule else .40)and am>.3):va("libre")
+		"onde":
+			vx=lis(vx,0,14,dt);vz=lis(vz,0,14,dt)
+			if not porte and te>=imp:porte=true;souffle(6.5,24,1.1)
+			if p.fini()or te>imp+.42:va("libre")
+		"parade":
+			vx=lis(vx,D.x*am*1.2,10,dt);vz=lis(vz,D.z*am*1.2,10,dt);var e=J.vise_proche(D,P,8)
+			if e!=null and te<.2:pivote(atan2(e.pos().x-P.x,e.pos().z-P.z),18,dt)
+			if not c.tient("parade")and te>.2:va("libre")
+		"touche":
+			var f:=exp(-dt*7);vx*=f;vz*=f
+			if p.fini()or te>.42:va("libre")
+		"plonge":vx=lis(vx,0,3,dt);vz=lis(vz,0,3,dt)
+		"air":
+			var vm:=11.0 if planant else clampf(vit,6,12)
+			if am>.1:vx=lis(vx,D.x*vm,3.2,dt);vz=lis(vz,D.z*vm,3.2,dt);pivote(atan2(D.x,D.z),6,dt)
+			else:vx=lis(vx,0,.8,dt);vz=lis(vz,0,.8,dt)
+			vit=Vector2(vx,vz).length()
+		"mort":vx=lis(vx,0,6,dt);vz=lis(vz,0,6,dt)
+	# integration
+	var av:=P;P.x+=vx*dt;P.z+=vz*dt;var z:=J.C.pousse(P,r,1.7);P=z[0];var mur:bool=z[1];z=J.C.pente(P,av);P=z[0]
+	if etat!="libre":sx=vx;sz=vz
+	if(mur or z[1])and dt>0:
+		var x:=(P.x-av.x)/dt;var y:=(P.z-av.z)/dt
+		if x*x+y*y<vx*vx+vz*vz:vx=x;vz=y;sx=x;sz=y
+	for e in J.E:if e.vivant and e.etat not in["vole","sol"]:
+		var x:float=P.x-e.pos().x;var y:float=P.z-e.pos().z;var l:=sqrt(x*x+y*y)
+		if l<.72 and l>1e-3 and absf(P.y-e.pos().y)<1.4:P.x+=x/l*(.72-l);P.z+=y/l*(.72-l)
+	p.position=P;grimpe=false
+	if etat=="air" and mur and c.tient("saut")and te>.1 and am>.1 and en>1:
+		var t:=J.C.rayon(P+Vector3(0,.9,0),P+Vector3(D.x*1.1,.9,D.z*1.1))
+		if t.size()and absf(t.n.y)<.5:
+			grimpe=true;vy=maxf(vy,10);en-=dt*6;saut2=0;pivote(atan2(-t.n.x,-t.n.z),14,dt);tg+=dt
+			if tg>.16:tg=0;J.fx.gerbe(P+Vector3(0,.1,0),5,Vector3.ZERO,2.4);J.son("pas",P,.6,1.2)
+	gravite(dt)
+	if guide:
+		tG+=dt
+		if not parti and tG>.15:parti=true;a.lance();J.son("bond",P,.4,1.4);J.secoue(.06)
+		if tG>.24 and p.nom_sur()!="doigt":p.tient("doigt")
+		en-=dt*11
+		if en<=0:en=0;lache_guide();J.vide()
+		p.bras=lis(p.bras,clampf(J.cp,-1,.8),14,dt)
+		if etat=="air":vy=maxf(vy,-2.2)
+	else:p.bras=lis(p.bras,J.trait_haut if trace else 0.0,12,dt)
+	P=pos();p.regard=Vector2.ZERO
+	if not guide and not trace and etat in["libre","air"]:
+		var Y:=p.rotation.y;var e=J.proche(P,9) if J.combat else null
+		if e!=null:p.regard.x=clampf(angle_difference(Y,atan2(e.pos().x-P.x,e.pos().z-P.z)),-.8,.8)
+		elif am>.1:p.regard.x=clampf(angle_difference(Y,atan2(D.x,D.z))*.7,-.65,.65)
+		else:
+			var q:=angle_difference(Y,J.cy)
+			if absf(q)<1.9:p.regard=Vector2(clampf(q*.8,-.85,.85),clampf((J.cp-.12)*.6,-.25,.3))
+		var vient:=a.d.any(func(d):return d.etat=="retour" and d.t>0)
+		if vient:
+			if p.nom_sur()!="recoit":p.tient("recoit")
+		elif p.nom_sur()=="recoit" and p.sur.tenu:p.tient("")
+	var Y:=p.rotation.y;var w_:=angle_difference(y0,Y)/maxf(dt,.001);y0=Y;var l_:=sol and etat=="libre" and not guide;var ax_:=(vx-ux)/maxf(dt,.001);var az_:=(vz-uz)/maxf(dt,.001);ux=vx;uz=vz
+	if elan_<=0:var fr:=maxf(0,-(ax_*vx+az_*vz)/maxf(1,vit)) if l_ else 0.0;p.tass=minf(.12,(fr-7)*.008) if fr>7 else 0.0
+	p.penche=Vector2(clampf(-w_*vit*.011,-.24,.24),clampf((ax_*sin(Y)+az_*cos(Y))*.011+cote(minf(1,.4+vit*.2)),-.16,.20)) if l_ else Vector2.ZERO;p.ancre=1 if sol and etat not in["mort","plonge"] else 2
+	p.maj(dt);a.pose(dt,J.cible)
+	for d in a.d:if d.etat not in["bras","part"]and d.v.length()>5 and randf()<dt*14:J.fx.gerbe(d.x,1,d.v*.03,1.2)
+func saute()->void:
+	if elan_>0:return
+	elan_=.07;p.tass=.17;p.ecrase(1.6)
+func bondit()->void:p.tass=0;vs0=7.6;va("air","saut0" if vit<1.4 else "saut3" if pf==1 else "saut2" if vit>5.6 else "saut",.10,{"force":true});p.tas.y=-1.2;J.cq.y-=.045;vy=7.6;sol=false;saut2=0;J.son("geste",pos(),.35,.8)
+func gravite(dt:float)->void:
+	var P:=pos();var s:=J.C.sol(P.x,P.z,P.y,.55 if sol else .3)
+	if elan_>0:
+		elan_-=dt
+		if elan_<=0:
+			elan_=0;p.tass=0
+			if sol and etat not in["mort","touche"]:bondit();return
+	if sol:
+		tl=0
+		if P.y>s+.35:
+			sol=false;tl=.001;vy=0;saut2=0
+			if etat!="mort":va("air","air",.2)
+		else:p.position.y=minf(s,P.y+dt*5) if P.y<s else lis(P.y,s,26,dt)
+		if sol:return
+	planant=etat=="air" and vy<0 and J.cmd.tient("saut")and not grimpe and te>.25;vy-=(6 if planant else 19)*dt
+	if planant:vy=maxf(vy,-3)
+	vy=maxf(vy,-34);var h0:=P.y;P.y+=vy*dt
+	if etat=="air":
+		var n:String=p.piste.c.nom;var g:="plane" if planant else "air"
+		if n.begins_with("saut")and not planant and not grimpe and vy>-9.5:var q:=p.piste;var u:=clampf((vs0-vy)/(vs0*2),0,1);var Td:float=q.c.duree;q.vit=0.0;var l:=maxf(0,1-(P.y-J.C.sol(P.x,P.z,P.y,.3))/1.1) if vy<0 else 0.0;q.t=maxf(q.t,minf(Td*.995,Td*(u+(1-u)*l*.7)))
+		elif n!=g:p.joue(g,.34)
+	var s2:=J.C.sol(P.x,P.z,maxf(h0,P.y),.3)
+	if P.y<=s2 and vy<=0:
+		var v:=-vy;P.y=s2;sol=true;vy=0;p.position=P
+		if etat=="plonge":souffle(5.5,34,1.3);va("touche","reception",.05,{"force":true})
+		elif etat!="mort":
+			va("libre");J.pas(P,9);p.ecrase(minf(4.2,v*.34));J.cq.y-=minf(.17,v*.011)
+			if tS>0:saute()
+			elif v>9:
+				J.secoue(minf(.25,v*.012));p.joue("reception",.06,{"force":true});J.fx.poussiere(P,8,.6)
+				if vit<3:etat="touche";te=.1
+			elif vit<1.2 and v>4:p.joue("recep",.10,{"force":true})
+	else:p.position=P
