@@ -61,3 +61,32 @@ Règle : même image qu'en 2.0, comparée côte à côte (place, prairie, cascad
 - Rythme : verrou à 60 images/s sur l'écran 120 Hz. Cinq paliers de définition, choisis au chargement (jamais sous 80 %), baisse si l'image tombe, remontée dans un moment calme. Aucun vidage de l'écran au changement.
 - Tests : prof2.js (shaders), fuite.js (mémoire), rythme.js (horloge simulée), monte.js (montée à pied), robot, tactile 832x384, APK.
 - Non mesurable ici : la cadence réelle sur le téléphone.
+
+## 11. Version 2.2 : corps, inertie, caméra (locomotion)
+
+But : le personnage doit peser, répondre tout de suite, et ne jamais glisser, se téléporter ni changer de pose d'un coup. Même exigence pour les ennemis, la lumière et l'interface. Coût nul sur le téléphone.
+
+### Ce qui est en place
+- **Recherche de mouvement** (motion matching) : 4096 images de capture réelle et leur miroir. Dix fois par seconde, le jeu cherche la pose qui colle le mieux au corps actuel et au trajet demandé : départs, arrêts, virages et volte-face sont de vraies prises, pas des boucles accélérées. Héros et ennemis.
+- **Inertie des os** : plus de fondu entre deux animations. Chaque os garde sa vitesse et rejoint la nouvelle pose sur un ressort amorti. Un cap imposé (roulade, exécution, parade, chute, parler à quelqu'un) est absorbé par le corps de la même façon.
+- **Pieds** : verrouillés au sol en position et en angle, relâchés avec leur vitesse, semelle qui épouse la pente, genou stabilisé. Le pied ne se verrouille que s'il est vraiment arrivé.
+- **Saut capturé** : appui, montée, suspension et réception choisis selon la vitesse ; mémoire de touche 0,15 s, tolérance de bord 0,12 s.
+- **Collisions** : il ralentit et longe un mur au lieu de courir sur place. Les coups touchent un point réel du corps adverse.
+- **Caméra à ressorts** : suivi, recentrage doux au pouce, recul en course, cadrage de combat, à-coups d'impact.
+- **Interface tactile** : icônes sous le pouce en arc, « Agir » visible seulement s'il y a quelque chose à faire, « Onde » grisée sans souffle, noms qui s'effacent après quatre minutes, jauges qui disparaissent hors danger.
+- **Lumière** : aube, soir, couchant et nuit réétalonnés ; la nuit, les feuillages perdent leur vert vif.
+
+### Mesures (60 images/s, scripts de contrôle)
+| Critère | Visé | Obtenu |
+|---|---|---|
+| 90 % de la vitesse de course | < 0,5 s | 0,43 s |
+| Glisse médiane du pied posé | 0 | 0,00 m/s |
+| Glisse au contact, volte-face | < 4 m/s sur une image | 3,96 (avant : 10,1) |
+| Arrêt marche / course / sprint | 0,5 à 2,5 m | 0,56–0,79 / 1,14–1,37 / 1,97–2,38 m |
+| Rotation d'un os, marche / course | < 600 / < 1000 °/s | 523 / 919 °/s |
+| Caméra, hors saut | < 40 °/s | 30 °/s |
+| Recherche + corps, par image | < 0,15 ms | 0,08 ms (machine de test) |
+| Shaders compilés en jeu | 0 | 0 |
+
+Limite connue : les mesures de fluidité sur machine de test sont relatives. Le verdict se fait sur le Galaxy A26 5G.
+

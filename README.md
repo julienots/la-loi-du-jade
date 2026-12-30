@@ -2,7 +2,7 @@
 
 Jeu d'action en 3D dans une vallée ouverte. Duan Kuo reprend ses dix anneaux et remonte la piste des Crocs Noirs jusqu'à leur chef, Gao.
 
-Version 2.1. Android 8 ou plus, en paysage, sans connexion.
+Version 2.2. Android 8 ou plus, en paysage, sans connexion.
 
 ![Écran titre](rendus/titre.jpg)
 
