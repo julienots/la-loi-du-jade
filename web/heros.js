@@ -4,10 +4,11 @@ import {U} from './lumiere.js';
 import {Perso} from './perso.js';
 import {Anneaux} from './anneaux.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),lis=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k));
+const _m0=new THREE.Vector3(),_m1=new THREE.Vector3();
 const DEG=[0,17,17,20,30];
 const COUPS=['coup1','coup2','coup1b','coup2b','coup5','coup6','coup7','coup8','coup3','coup4','coup3b','coup4b','coup9','coup10','coup11','coup12','coup13'];
 export class Heros{
- constructor(J){this.J=J;this.p=new Perso('duan');this.p.ancre=1;this.p.sol=(x,z,y)=>J.C.sol(x,z,y,.34);this.o=this.p.o;J.S.add(this.o);this.a=new Anneaux(J.S,this.p);Object.assign(this,{vx:0,vz:0,vy:0,vit:0,etat:'libre',te:0,sol:true,pv:120,pvm:120,en:100,enm:100,inv:0,combo:0,tamp:0,guide:false,tG:0,dernier:9,phase:0,r:.34,am:{vie:0,energie:0,guide:0,onde:0,bond:0},saut2:0,lignes:0});
+ constructor(J){this.J=J;this.p=new Perso('duan');this.p.ancre=1;this.p.fin=true;this.p.sol=(x,z,y)=>J.C.sol(x,z,y,.34);this.o=this.p.o;J.S.add(this.o);this.a=new Anneaux(J.S,this.p);Object.assign(this,{vx:0,vz:0,vy:0,vit:0,etat:'libre',te:0,sol:true,pv:120,pvm:120,en:100,enm:100,inv:0,combo:0,tamp:0,guide:false,tG:0,dernier:9,phase:0,r:.34,am:{vie:0,energie:0,guide:0,onde:0,bond:0},saut2:0,lignes:0});
   const a=this.a;a.mur=(p,q)=>{const r=J.C.rayon(p,q,.03);return r&&{p:r.p.addScaledVector(r.n,.08),n:r.n}};a.surMur=(p,d)=>{if(J.t-(d.tm||0)<.12)return;d.tm=J.t;J.fx.gerbe(p,7,null,3.5);J.son.ricochet(J.pan(p))};a.surDepart=d=>{J.son.sort(d.k,J.pan(d.x));this.p.encaisse(d.c,-.22)};
   // chaque anneau claque sur l'avant-bras : etincelles, recul du bras, lumiere ; le dernier referme le bras
   a.surRetour=(d,plein)=>{const r=a.ra[d.c],k=plein?1:.45,x=d.x;J.son.claque(d.k,J.pan(x),plein);this.p.encaisse(d.c,plein?1.15:.62);for(let i=0;i<(plein?16:7);i++){const w=V(Math.random()-.5,Math.random()-.5,Math.random()-.5).cross(r.ax).normalize(),v=1.4+Math.random()*2.6;J.fx.un(x.x+w.x*.045,x.y+w.y*.045,x.z+w.z*.045,w.x*v-r.ax.x*1.2,w.y*v+.5,w.z*v-r.ax.z*1.2,.18+Math.random()*.3,.004+Math.random()*.005,0,3,1.3,.35,6)}J.pu.lueur(x,1.6+k*3.6,.14+k*.08);J.vibre(plein?28:9);if(plein){J.secoue(.05);J.pu.bulle(x,.7,.22,.03);J.pu.arc(x,r.K,.14,.7)}}
@@ -67,11 +68,14 @@ export class Heros{
   {const f=this.a.fg?.n;if(this.etat==='parade'&&arme){if(f!=='bouclier')this.a.figure('bouclier',{T:1e9})}else if(f==='bouclier')this.a.finFigure()}
   // --- etats
   switch(this.etat){
-   case'libre':{vmax=this.guide?1.65:court?7.6:am>.62?4.4:1.65;if(J.ville&&P.y<-.08)vmax*=1-.45*Math.min(1,-P.y/.92);const va=am>.1,V_=va?vmax*(am>.62||this.guide?1:am/.62):0,wx=D.x*V_,wz=D.z*V_;
+   case'libre':{vmax=this.guide?1.65:court?7.6:am>.62?4.4:1.65;if(J.ville&&P.y<-.08)vmax*=1-.45*Math.min(1,-P.y/.92);let va=am>.1,V_=va?vmax*(am>.62||this.guide?1:am/.62):0;
+     // face a un mur il ralentit et s'arrete, il ne court pas sur place
+     if(va){const t=J.C.rayon(_m0.set(P.x,P.y+.95,P.z),_m1.set(P.x+D.x*1.1,P.y+.95,P.z+D.z*1.1),0);if(t&&Math.abs(t.n.y)<.4){const f=-(t.n.x*D.x+t.n.z*D.z);if(f>.3){const l=t.t*1.1*f,q=Math.max(0,Math.min(1,(l-.37)/.42)),g=Math.sqrt(Math.max(0,1-f*f));V_*=g+(1-g)*q;if(V_<.28)va=false,V_=0}}}
+     const wx=D.x*V_,wz=D.z*V_;
      // l'intention : un ressort ; le corps, lui, avance comme l'acteur capture
      const hs=va?(V_>5?.20:.13):this.vit<2.2?.22:.17,ks=1-Math.exp(-dt*.693/hs);this.sx=(this.sx??this.vx)+(wx-(this.sx??this.vx))*ks;this.sz=(this.sz??this.vz)+(wz-(this.sz??this.vz))*ks;
      const cap=this.trace?J.trait.cap:this.guide?J.cam.y:va?Math.atan2(D.x,D.z):undefined;this.vit=Math.hypot(this.vx,this.vz);const en=p.piste.mm;
-     if(va||this.vit>.5&&en||en&&!en.fin&&this.vit>.22||!en&&this.vit>1.2){const a=p.bouge(),Y=this.o.rotation.y,S=Math.sin(Y),K=Math.cos(Y),lo=(x,z)=>[x*K-z*S,x*S+z*K],q=V_>3?.93:1,dy=cap===undefined?0:angle(cap-Y);a.maj(dt,lo(this.vx,this.vz),lo(wx*q,wz*q),dy,hs,V_>3?.14:.11);
+     if(va||this.vit>.5&&en||en&&!en.fin&&this.vit>.22||!en&&this.vit>1.2){const a=p.enAllure(),Y=this.o.rotation.y,S=Math.sin(Y),K=Math.cos(Y),lo=(x,z)=>[x*K-z*S,x*S+z*K],q=V_>3?.93:1,dy=cap===undefined?0:angle(cap-Y);a.maj(dt,lo(this.vx,this.vz),lo(wx*q,wz*q),dy,hs,V_>3?.14:.11);
       const A=Math.hypot(a.va[0],a.va[1]),s=Math.hypot(this.sx,this.sz);let k=1;if(A>.6&&s>.6&&va)k=Math.max(.88,Math.min(s>A+1?1.28:1.14,s/A));else if(!va&&A>.3)k=Math.max(.55,Math.min(1,(s+.45)/A));a.k+=(k-a.k)*(1-Math.exp(-dt*10));const ax=(a.va[0]*K+a.va[1]*S)*a.k,az=(a.va[1]*K-a.va[0]*S)*a.k,m=va?.62:.72;
       {let gx=(this.sx+(ax-this.sx)*m-this.vx)*(1-Math.exp(-dt*24)),gz=(this.sz+(az-this.sz)*m-this.vz)*(1-Math.exp(-dt*24));const g=Math.hypot(gx,gz),lim=(gx*this.vx+gz*this.vz<0?23:27)*dt;if(g>lim){gx*=lim/g;gz*=lim/g}this.vx+=gx;this.vz+=gz}
       const g=Math.abs(dy),kr=this.trace||this.guide?14:g>1.9&&this.vit>2.2?2.2:g>1.2?6:7.5;this.o.rotation.y+=a.w*dt*a.k*(cap!==undefined&&Math.sign(a.w)!==Math.sign(dy)&&g>.12?.35:1);if(cap!==undefined)this.tourne(cap,kr,dt);
@@ -94,7 +98,9 @@ export class Heros{
   this.gravite(dt);
   // --- visee du doigt
   if(this.guide){this.tG+=dt;if(!this.parti&&this.tG>.15){this.parti=true;this.a.lance();J.son.bond();J.secoue(.06)}if(this.tG>.24&&this.p.sur?.c?.nom!=='doigt')p.tient('doigt');this.en-=dt*(11-this.am.guide*1.5);if(this.en<=0){this.en=0;this.lacheGuide();J.vide()}p.bras=lis(p.bras,Math.max(-1,Math.min(.8,J.cam.p)),14,dt);if(this.etat==='air')this.vy=Math.max(this.vy,-2.2)}else p.bras=lis(p.bras,this.trace?J.trait.haut:0,12,dt);
-  if(!this.guide&&!this.occupe&&J.combat){const e=J.proche(P,9);p.regard[0]=e?Math.max(-.8,Math.min(.8,angle(Math.atan2(e.pos.x-P.x,e.pos.z-P.z)-this.o.rotation.y))):0}else p.regard[0]=0;
+  if(!this.guide&&!this.occupe&&J.combat){const e=J.proche(P,9);p.regard[0]=e?Math.max(-.8,Math.min(.8,angle(Math.atan2(e.pos.x-P.x,e.pos.z-P.z)-this.o.rotation.y))):0}else{
+   // la tete precede le virage ; au repos elle suit le regard du joueur ou quelqu'un de proche
+   let r=0,q=0;if(this.etat==='libre'&&!this.guide&&!this.trace&&!J.cine){const Y=this.o.rotation.y;if(am>.1)r=Math.max(-.65,Math.min(.65,angle(Math.atan2(D.x,D.z)-Y)*.7));else{let b=3.6,n=null;for(const a of J.A){const d=a.o.position.distanceTo(P);if(d<b&&a.o.visible){b=d;n=a.o.position}}const a=angle((n?Math.atan2(n.x-P.x,n.z-P.z):J.cam.y)-Y);if(Math.abs(a)<1.9){r=Math.max(-.85,Math.min(.85,a*.8));if(!n)q=Math.max(-.25,Math.min(.3,(J.cam.p-.12)*.6))}}}p.regard[0]=r;p.regard[1]=q}
   {const n=p.sur?.c?.nom,vient=this.a.d.some(d=>d.etat==='retour'&&d.t>0);if(vient&&arme&&!this.guide&&!this.trace&&['libre','air'].includes(this.etat)){if(n!=='recoit')p.tient('recoit')}else if(n==='recoit'&&p.sur.tenu)p.tient(null)}
   p.courbe=0;{const Y=this.o.rotation.y,w=angle(Y-(this.y0??Y))/Math.max(dt,.001);this.y0=Y;const l=this.sol&&this.etat==='libre'&&!this.guide,ax=(this.vx-(this.ux||0))/Math.max(dt,.001),az=(this.vz-(this.uz||0))/Math.max(dt,.001);this.ux=this.vx;this.uz=this.vz;const av=ax*Math.sin(Y)+az*Math.cos(Y);if(!(this.elan_>0)){const fr=l?Math.max(0,-(ax*this.vx+az*this.vz)/Math.max(1,this.vit)):0;p.tass=fr>7?Math.min(.12,(fr-7)*.008):0}p.penche[0]=l?Math.max(-.24,Math.min(.24,-w*this.vit*.011)):0;p.penche[1]=l?Math.max(-.16,Math.min(.20,av*.011+this.cote(Math.min(1,.4+this.vit*.2)))):0;p.ancre=this.sol&&!['mort','plonge'].includes(this.etat)?1:2}p.maj(dt);this.a.pose(dt,this.guide?J.cible:null);let vm=0;for(const d of this.a.d)if(d.etat!=='bras'&&d.etat!=='part'&&d.v.length()>5&&Math.random()<dt*26)J.fx.un(d.x.x,d.x.y,d.x.z,d.v.x*.16+(Math.random()-.5)*1.6,d.v.y*.16+Math.random()*1.2,d.v.z*.16+(Math.random()-.5)*1.6,.35+Math.random()*.7,.006+Math.random()*.008,0,2.6,.95,.18,3);for(const d of this.a.d)if(d.etat==='vol')vm=Math.max(vm,d.v.length());J.son.guide(this.guide,vm)}
  // le corps avance comme l'acteur capture, pas a vitesse constante
