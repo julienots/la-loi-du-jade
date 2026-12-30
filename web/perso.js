@@ -51,6 +51,9 @@ export class Perso{
  // deplacement : la pose vient de la recherche de mouvement
  enAllure(){const a=this.al??=new Allure(this);if(this.pistes[0]?.mm!==a){a.entre();this.pistes[0]={c:a.c,mm:a,t:0,vit:1,boucle:true,w:1}}return a}
  inertie(hl){this.hlN=hl}
+ // change de cap d'un coup pour le jeu, mais le corps, lui, y va : le reste d'angle se resorbe sur un ressort
+ tourne(y,hl=.06){const d=((y-this.o.rotation.y+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;this.o.rotation.y=y;this.lac=Math.max(-3.1,Math.min(3.1,(this.lac||0)-d));this.lacH=hl}
+ _lacet(dt){const y=1.386/this.lacH,e=Math.exp(-y*dt),c=(this.lacV||0)+this.lac*y;this.lac=e*(this.lac+c*dt);this.lacV=e*((this.lacV||0)-c*y*dt);const a=this.lac;if(Math.abs(a)<.0008&&Math.abs(this.lacV)<.01){this.lac=this.lacV=0;return}this._plus(0,0,1,0,a);const H=this.H,D=this.dep,s=Math.sin(a),k=Math.cos(a),x=H[0]+D[0],z=H[2]+D[2];D[0]=x*k+z*s-H[0];D[2]=z*k-x*s-H[2]}
  _pose(p,A,d,av=0){const n=G.n;if(p.mm){const m=G.clips.marche.q,a=p.mm;for(let k=0;k<n*4;k++)A[k]=m[k]/32767;const f=a.f;if(av)a.f=Math.min(a.i0+.999,f+av*30);a.ech(A,d);a.f=f;for(let k=0;k<3;k++)d[k]*=this.k;return}const c=p.c,m=c.f-1;let x=(p.t+av*p.vit)*c.fps;x=p.boucle?((x%m)+m)%m:Math.min(Math.max(x,0),m);const i=Math.min(x|0,m-1),f=x-i,q=c.q,a=i*n*4;for(let o=0;o<n*4;o+=4){const g=a+o,b=g+n*4,e=q[g]*q[b]+q[g+1]*q[b+1]+q[g+2]*q[b+2]+q[g+3]*q[b+3]<0?-f:f,u=1-f,X=q[g]*u+q[b]*e,Y=q[g+1]*u+q[b+1]*e,Z=q[g+2]*u+q[b+2]*e,W=q[g+3]*u+q[b+3]*e,l=1/Math.sqrt(X*X+Y*Y+Z*Z+W*W);A[o]=X*l;A[o+1]=Y*l;A[o+2]=Z*l;A[o+3]=W*l}const D=c.d;for(let k=0;k<3;k++)d[k]=(D[i*3+k]*(1-f)+D[i*3+3+k]*f)*this.k}
  // ecart entre la pose d'avant et la nouvelle, ramene a zero par un ressort amorti qui part avec la vitesse du corps
  _inerte(dt,p){const n=G.n,R=this.Rl,I=this.in_??={a:new Float32Array(n*4),b:new Float32Array(n*4),x:new Float32Array(n*3),v:new Float32Array(n*3),t:new Float32Array(n*4),da:[0,0,0],db:[0,0,0],dx:[0,0,0],dv:[0,0,0],n:0,dt:0};const D=this.dep;
@@ -70,7 +73,7 @@ export class Perso{
    if(prem){R[o]=X;R[o+1]=Y;R[o+2]=Z;R[o+3]=W}else{const e=R[o]*X+R[o+1]*Y+R[o+2]*Z+R[o+3]*W;s=sg[j];if(!s||e>.8||e<-.8)s=sg[j]=e<0?-1:1;const u=1-wj,v=wj*s;X=R[o]*u+X*v;Y=R[o+1]*u+Y*v;Z=R[o+2]*u+Z*v;W=R[o+3]*u+W*v;l=1/Math.hypot(X,Y,Z,W);R[o]=X*l;R[o+1]=Y*l;R[o+2]=Z*l;R[o+3]=W*l}}
   if(!mk){const d=this.dep,D=c.d;for(let k=0;k<3;k++){const y=(D[i*3+k]*(1-f)+D[i*3+3+k]*f)*this.k;d[k]=prem?y:d[k]*(1-w)+y*w}}}
  _plus(j,ax,ay,az,ang){const o=j*4,R=this.Rl,s=Math.sin(ang/2),c=Math.cos(ang/2),x=ax*s,y=ay*s,z=az*s,X=R[o],Y=R[o+1],Z=R[o+2],W=R[o+3];R[o]=c*X+x*W+y*Z-z*Y;R[o+1]=c*Y-x*Z+y*W+z*X;R[o+2]=c*Z+x*Y-y*X+z*W;R[o+3]=c*W-x*X-y*Y-z*Z}
- maj(dt,mondePans=true){const p0=this.pistes[0];p0.t+=dt*p0.vit;this._pose(p0,this.Rl,this.dep);this._inerte(dt,p0);
+ maj(dt,mondePans=true){const p0=this.pistes[0];p0.t+=dt*p0.vit;this._pose(p0,this.Rl,this.dep);this._inerte(dt,p0);if(this.lac||this.lacV)this._lacet(dt);
   if(this.sous){const s=this.sous;s.w-=dt*4.2;if(s.w<=0)this.sous=null;else{const w=Math.min(1,s.w);this._ech(s,w*w*(3-2*w),false,G.haut)}}
   if(this.sur?.boucle){const s=this.sur;s.t+=dt;s.w+=((s.tenu?this.surMax||1.02:-.05)-s.w)*(1-Math.exp(-dt*14));s.e=s.w;if(s.w<=.01&&!s.tenu)this.sur=null;else this._ech(s,Math.min(1,s.w),false,G.haut)}
   else if(this.sur){const s=this.sur;s.t+=dt*s.vit;const e=Math.min(1,s.t/.06),r=Math.min(1,(s.c.duree-s.t)/s.fin);s.e=e*Math.min(1,r);if(r<=0)this.sur=null;else this._ech(s,s.e,false,G.haut)}
@@ -110,12 +113,13 @@ export class Perso{
  // ancrage des pieds : au contact, le pied reste ou il s'est pose ; il epouse aussi trottoirs et marches
  cale(dt){const L=this.appui,p=this.piste,c=p.c,O=this.o.position,e=this.ech,y=this.o.rotation.y,S=Math.sin(y),K=Math.cos(y),P=this.P;let bit=0;if(p.mm)bit=this.ancre===2?0:p.mm.bits;else if(c.k&&this.ancre!==2){let i=Math.round(p.t*c.fps);i=p.boucle?((i%(c.f-1))+c.f-1)%(c.f-1):Math.min(i,c.f-1);bit=c.k[i]}
   if(Math.hypot(O.x-this.av[0],O.z-this.av[1])>1.2)for(const a of L)a.on=a.x=a.z=a.h=a.p=a.l=a.w=a.vx=a.vz=0;this.av[0]=O.x;this.av[1]=O.z;let bas=0;
-  for(let s=0;s<2;s++){const a=L[s],f=JB[s],j=G.ib[f[4]]*3,wx=O.x+(P[j]*K+P[j+2]*S)*e,wz=O.z+(P[j+2]*K-P[j]*S)*e,W=this.Rw,qj=G.ib[f[4]]*4,fx=2*(W[qj]*W[qj+2]+W[qj+3]*W[qj+1]),fz=1-2*(W[qj]*W[qj]+W[qj+1]*W[qj+1]),cy=y+(a.fy=fx*fx+fz*fz>.2?Math.atan2(fx,fz):a.fy||0);
+  for(let s=0,vp=0;s<2;s++){const a=L[s],f=JB[s],j=G.ib[f[4]]*3,wx=O.x+(P[j]*K+P[j+2]*S)*e,wz=O.z+(P[j+2]*K-P[j]*S)*e,W=this.Rw,qj=G.ib[f[4]]*4,fx=2*(W[qj]*W[qj+2]+W[qj+3]*W[qj+1]),fz=1-2*(W[qj]*W[qj]+W[qj+1]*W[qj+1]),cy=y+(a.fy=fx*fx+fz*fz>.2?Math.atan2(fx,fz):a.fy||0);
    // debout : si le corps a glisse plus loin que ses appuis, il se recale par de vrais petits pas, un pied apres l'autre
    if(STATION.test(c.nom)&&this.ancre!==2){const b=L[1-s];
     if(a.p>0){a.p=Math.max(0,a.p-dt/a.T);const u=1-a.p,k=1-u*u*(3-2*u);a.x=a.ox*k;a.z=a.oz*k;a.l=Math.sin(Math.PI*u)*a.haut;if(!a.p){a.on=1;a.lx=wx;a.lz=wz;a.ly=cy+(a.w||0);a.x=a.z=a.l=0}}
     else{if(!a.on){a.on=1;a.lx=wx+a.x;a.lz=wz+a.z;a.ly=cy+(a.w||0)}a.vx=a.vz=0;const X=a.lx-wx,Z=a.lz-wz,d=Math.max(Math.hypot(X,Z),Math.abs(a.w||0)*.32);a.x=X;a.z=Z;if(d>.05&&!(b.p>.35)&&(p.w>.55||d>.2)&&d>=Math.hypot(b.x,b.z)*(b.p?0:.999)||d>.45){const m=Math.min(1,.45/d);a.ox=X*m;a.oz=Z*m;a.x=a.ox;a.z=a.oz;a.p=1;a.on=0;a.T=.20+Math.min(.12,d*.35);a.haut=.018+Math.min(.05,d*.18)}}}
-   else if(a.p=a.l=0,bit>>s&1){if(!a.on){a.on=1;a.lx=wx+a.x;a.lz=wz+a.z;a.ly=cy+(a.w||0)}const X=a.lx-wx,Z=a.lz-wz;if(Math.hypot(X,Z)>.30)a.on=0;else{a.vx=(a.vx||0)+((X-a.x)*Math.min(200,1/dt)-(a.vx||0))*.7;a.vz=(a.vz||0)+((Z-a.z)*Math.min(200,1/dt)-(a.vz||0))*.7;a.x=X;a.z=Z}}else a.on=0;
+   else if(a.p=a.l=0,vp=a.mx===undefined?0:Math.hypot(wx-a.mx,wz-a.mz)/Math.max(dt,.004),bit>>s&1||(a.non=0),bit>>s&1&&(a.on||!(a.non&&Math.hypot(a.x,a.z)>.10)&&vp<4)){if(!a.on){a.on=1;a.non=0;a.lx=wx+a.x;a.lz=wz+a.z;a.ly=cy+(a.w||0)}const X=a.lx-wx,Z=a.lz-wz;if(Math.hypot(X,Z)>.30){a.on=0;a.non=1}else{a.vx=(a.vx||0)+((X-a.x)*Math.min(200,1/dt)-(a.vx||0))*.7;a.vz=(a.vz||0)+((Z-a.z)*Math.min(200,1/dt)-(a.vz||0))*.7;a.x=X;a.z=Z}}else a.on=0;
+   a.mx=wx;a.mz=wz;
    // le pied quitte le sol avec sa vitesse : l'ecart revient par un ressort amorti, jamais d'un coup
    if(!a.on&&!(a.p>0)&&(a.x||a.z||a.vx||a.vz)){const Y=15,E=Math.exp(-Y*dt),jx=(a.vx||0)+a.x*Y,jz=(a.vz||0)+a.z*Y;a.x=E*(a.x+jx*dt);a.vx=E*((a.vx||0)-jx*Y*dt);a.z=E*(a.z+jz*dt);a.vz=E*((a.vz||0)-jz*Y*dt);if(Math.abs(a.x)+Math.abs(a.z)<5e-4)a.x=a.z=a.vx=a.vz=0}
    if(a.on&&a.ly!==undefined&&!(a.p>0)){let w=a.ly-cy;w=Math.atan2(Math.sin(w),Math.cos(w));if(Math.abs(w)>.75)a.ly=undefined;else a.w=w}else a.w=(a.w||0)*Math.exp(-dt*11)
