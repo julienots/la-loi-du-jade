@@ -2,7 +2,7 @@
 class_name Effets extends Node3D
 # Une seule reserve de grains, comme dans la version web : etincelles qui s'etirent avec leur vitesse (type 0), fumee et feu (type 1).
 # La carte graphique calcule tout le trajet a partir de l'instant du depart : rien a deplacer image par image.
-const NE:=520;const NF:=200
+const NE:=760;const NF:=260
 var ga:MultiMesh;var gf:MultiMesh;var ka:=0;var kf:=0;var ma_:ShaderMaterial;var mf_:ShaderMaterial;var tf:=0.0
 var ba:MultiMesh;var bal:=[];var cer:=[];var J;var on:=[];var li:=[];var L:={}
 const GR:="""shader_type spatial;render_mode unshaded,%s,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
@@ -33,12 +33,12 @@ func _init()->void:
 	ba=MultiMesh.new();ba.transform_format=MultiMesh.TRANSFORM_3D;var bq:=BoxMesh.new();bq.size=Vector3(.024,.024,1);var bm:=StandardMaterial3D.new();bm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;bm.albedo_color=Color(6,3.6,1.4);bq.material=bm;ba.mesh=bq;ba.instance_count=48;ba.visible_instance_count=0;var bo:=MultiMeshInstance3D.new();bo.multimesh=ba;bo.custom_aabb=AABB(Vector3(-2000,-100,-2000),Vector3(4000,400,4000));bo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(bo)
 	for i in 3:
 		var x:=MeshInstance3D.new();var pq:=PlaneMesh.new();pq.size=Vector2(2,2);x.mesh=pq;var cm:=ShaderMaterial.new();cm.shader=Shader.new();cm.shader.code="shader_type spatial;render_mode unshaded,blend_add,depth_draw_never,shadows_disabled,fog_disabled;global uniform float expo;uniform float u=0.;void fragment(){float r=length(UV*2.-1.);float a=smoothstep(.05,0.,abs(r-.95))+.35*step(r,u*.95)+smoothstep(.06,0.,abs(r-u*.95))*.6;ALBEDO=(vec3(1.,.16,.07)*a*step(r,1.))*expo;}";x.material_override=cm;x.visible=false;add_child(x);cer.append({"o":x,"t":0.0,"T":1.0})
-	var sh:=Shader.new();sh.code="""shader_type spatial;render_mode blend_add,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;global uniform float expo;uniform float u=0.0;uniform float b=0.0;varying vec3 n_;varying vec2 q;
+	var sh:=Shader.new();sh.code="""shader_type spatial;render_mode blend_add,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;global uniform float expo;uniform float u=0.0;uniform float b=0.0;uniform float vi=0.0;varying vec3 n_;varying vec2 q;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fb2(vec2 p){return n2(p)*0.5+n2(p*2.1+7.0)*0.27+n2(p*4.6+3.0)*0.23;}
 void vertex(){n_=normalize((MODELVIEW_MATRIX*vec4(NORMAL,0.0)).xyz);q=VERTEX.xz;}
-void fragment(){vec3 c=vec3(1.0,0.52,0.15);float w;if(b>0.5){w=pow(1.0-abs(dot(normalize(n_),VIEW)),3.0)*(1.0-u)*(1.0-u)*0.7;c=mix(vec3(1.0,0.36,0.08),vec3(1.0,0.8,0.45),w);}
+void fragment(){vec3 c=mix(vec3(1.0,0.52,0.15),vec3(0.46,0.13,1.0),vi);float w;if(b>0.5){w=pow(1.0-abs(dot(normalize(n_),VIEW)),3.0)*(1.0-u)*(1.0-u)*0.7;c=mix(mix(vec3(1.0,0.36,0.08),vec3(1.0,0.8,0.45),w),mix(vec3(0.36,0.07,1.0),vec3(0.80,0.60,1.0),w),vi);}
 else{float r=length(q),R=0.86*pow(u,0.45);if(r>1.0)discard;w=0.05*smoothstep(0.3,0.8,r)*step(r,R);if(abs(r-R)<0.24){float a=atan(q.y,q.x),n=fb2(q*7.0+u*3.0),m=fb2(vec2(q.x*q.y*9.0+r*4.0,a*2.0)+u*5.0),d=r-R+(n-0.5)*0.13;w+=smoothstep(0.030,0.0,abs(d))*(0.3+1.4*m)*1.5+smoothstep(0.14,0.0,abs(d-0.03))*n*n*0.55;}w*=pow(1.0-u,1.6)*1.1;}
 ALBEDO=c*w*expo;}"""
 	var pm:=PlaneMesh.new();pm.size=Vector2(2,2);var sp:=SphereMesh.new();sp.radius=1;sp.height=2;sp.radial_segments=24;sp.rings=12
@@ -54,14 +54,14 @@ func poussiere(x:Vector3,n:=10,r:=.5,c:=.16)->void:
 func eau(x:Vector3,n:=8)->void:
 	if J!=null and J.surface(x)!="eau":return
 	for i in n:var a:=randf()*TAU;un(x+Vector3(0,.03,0),Vector3(cos(a)*1.3,1.2+randf()*1.4,sin(a)*1.3),.3,.011,0,Vector3(.35,.45,.55)*2,12)
-func _on(a:int,b:int,x:Vector3,R:float,T:float)->void:
+func _on(a:int,b:int,x:Vector3,R:float,T:float,vi:=0.0)->void:
 	var z:Dictionary=on[a]
 	for i in range(a,b):if on[i].t/on[i].T>z.t/z.T:z=on[i]
-	z.t=0.0;z.T=T;z.R=R;z.o.position=x;z.o.visible=true;z.o.scale=Vector3.ONE*.1
-func onde(x:Vector3,R:float,T:=.6)->void:_on(0,6,x+Vector3(0,.05,0),R,T)
-func bulle(x:Vector3,R:float,T:=.32)->void:_on(6,10,x,R,T)
-func lueur(x:Vector3,e:float,T:=.4)->void:
-	var l:OmniLight3D=li[0] if li[0].light_energy<=li[1].light_energy else li[1];l.position=x;l.light_energy=e;l.visible=true;l.set_meta("z",[e,T,0.0])
+	z.t=0.0;z.T=T;z.R=R;z.m.set_shader_parameter("vi",vi);z.o.position=x;z.o.visible=true;z.o.scale=Vector3.ONE*.1
+func onde(x:Vector3,R:float,T:=.6,vi:=0.0)->void:_on(0,6,x+Vector3(0,.05,0),R,T,vi)
+func bulle(x:Vector3,R:float,T:=.32,vi:=0.0)->void:_on(6,10,x,R,T,vi)
+func lueur(x:Vector3,e:float,T:=.4,vi:=0.0)->void:
+	var l:OmniLight3D=li[0] if li[0].light_energy<=li[1].light_energy else li[1];l.position=x;l.light_energy=e;l.light_color=Color(1,.766,.485).lerp(Color(.62,.36,1),vi);l.visible=true;l.set_meta("z",[e,T,0.0])
 func impact(p:Vector3,d:Vector3,f:=1.0)->void:
 	gerbe(p,int(10+f*12),d,5+f*3,Vector3(2.8,1.35,.35));gerbe(p,int(6+f*6),d,4,Vector3(2.8,2.2,1.4))
 	for i in 4:un(p,Vector3((randf()-.5)*1.5+.8*d.x,randf()*.8,(randf()-.5)*1.5+.8*d.z),.45,.14,1,Vector3(.16,.165,.175),-.4)

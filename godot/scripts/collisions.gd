@@ -50,6 +50,14 @@ func sol(x:float,z:float,y:float,marge:=.55)->float:
 		var t:=o.f(x,z)
 		if t>h and t<=y+marge:h=t
 	return h
+# la surface la plus haute a cet endroit, sans dependre de l'altitude de qui demande ; un mur trop haut rend 99 et plus
+func dessus(x:float,z:float,ymax:float)->float:
+	var h:=terre(x,z)
+	for o:Prisme in pres(x,z):
+		if o.off or not o.dedans(x,z)or o.y0>ymax:continue
+		var t:=o.f(x,z)
+		if t>h:h=t
+	return h
 func pente(p:Vector3,av:Vector3)->Array:
 	if p.x>700:return [p,false]
 	p.x=clampf(p.x,-312,312);p.z=clampf(p.z,-312,312);var h:=terre(p.x,p.z)

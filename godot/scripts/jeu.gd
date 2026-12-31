@@ -9,7 +9,7 @@ var traces:=[];var ondes_h:=[]
 var A:=[];var W_:=[];var run:=0;var dif:=1.0;var cine:=false;var en_jeu:=false;var pause:=false;var pause_choix:=false;var libre:=false;var calme:=false;var ville:=true;var nom_lieu:="";var H_:="soir";var passe:=false;var plan_=null;var act=null;var boss=null;var marq:=[];var cibles:=[];var TJ:=[];var muet:=false
 var nc:=0.0;var nv:=1.0;var noir:=0.0;var pk:=0.0;var pkc:=0.0;var pkd:=.6;var existe:=false;var regarde_lan=null;var titre_:=false;var essai:=false;var qte:=false
 var dragon:Dragon;var pu:Puissance;var lampes:Lampes;var lieux:={};var hist:Histoire;var vie:Vie;var S:Son;var menus:Menus;var cle:OmniLight3D;var foyer:=5.0;var at_:CameraAttributesPractical
-var reg:={"son":.8,"mus":.7,"voix":1.0,"sens":1.0,"qual":"auto","dif":1.0};var sauve_:={"etape":0,"fronts":{},"pages":[],"echos":0,"am":{"vie":0,"energie":0,"guide":0,"onde":0,"bond":0},"fin":null,"forme":0}
+var reg:={"son":.8,"mus":.7,"voix":1.0,"sens":1.0,"qual":"auto","dif":1.0,"cam":0,"suit":true};var sauve_:={"etape":0,"fronts":{},"pages":[],"echos":0,"am":{"vie":0,"energie":0,"guide":0,"onde":0,"bond":0},"fin":null,"forme":0}
 var tactile_force:=false;var fige:=false;var auto=null
 const GROUPES:=[[["sbire",50,-3,0],["sbire",53,-5,.6],["sbire",47.5,-1,-.4]],[["lame",-35,3,1.4],["sbire",-37,0,1.2],["sbire",-37,6,1.8]],[["colosse",-118,-15,-.5],["lame",-122,-13,0],["sbire",-117,-19,0],["sbire",-124,-20,0]],[["colosse",82,-220,0],["colosse",74,-220,0],["lame",78,-221,0],["lame",80,-217,0],["sbire",76,-217,0]]]
 func _ready()->void:
@@ -21,7 +21,7 @@ func _ready()->void:
 		await etape(x,"Le mobilier");x+=.07;var l:=Lieu.new(self,k);add_child(l);l.construit();lieux[k]=l
 	await etape(.76,"La famille");for n in["lan","mei","kai","ancien"]:
 		var a:=acteur(n,0,-80,0,0);a.visible=false;await etape(x);x+=.01
-	await etape(.82,"Duan Kuo");dragon=Dragon.new(self);add_child(dragon);H=Heros.new(self);ameliore();lampes=Lampes.new(self);add_child(lampes);vie=Vie.new(self);add_child(vie);hist=Histoire.new(self);add_child(hist);await etape(.92,"On allume les lanternes")
+	await etape(.82,"Duan Kuo");dragon=Dragon.new(self);add_child(dragon);H=Heros.new(self);H.vi=Violets.new(self);add_child(H.vi);H.po.choisit(int(sauve_.get("pouvoir",0)));ameliore();lampes=Lampes.new(self);add_child(lampes);vie=Vie.new(self);add_child(vie);hist=Histoire.new(self);add_child(hist);await etape(.92,"On allume les lanternes")
 	# premiers rendus pendant le voile : aucune compilation en plein jeu
 	hud.voile=.95;lieu("");H.place(Vector3(-52,C.sol(-52,150,99),150),.4);await _chauffe();nettoie();menus=Menus.new(self);var c2:=CanvasLayer.new();c2.layer=3;add_child(c2);c2.add_child(menus);pret=true
 	if essai:depart()
@@ -35,11 +35,11 @@ func _chauffe()->void:
 		if k=="":
 			var i:=0
 			for n in["sbire","lame","tireur","colosse","gao"]:E.append(Ennemi.new(self,n,P.x-2+i*.8,P.z+3,PI,{"m":[],"alerte":false,"vue":0.0}));i+=1
-			H.a.trace_debut();dragon.on=true;dragon.visible=true;dragon.uv=1.0;dragon.p=P+Vector3(0,3,3);dragon.L.fill(dragon.p);dragon._corps_();en_jeu=true
+			H.a.trace_debut();H.po.cone.visible=true;H.po.cone.position=P+Vector3(3,0,3);H.vi.trou.visible=true;H.vi.trou.position=P+Vector3(-2,2,3);H.vi.ray.visible=true;H.vi.ray.material_override.set_shader_parameter("a",P+Vector3(-1,1,2));H.vi.ray.material_override.set_shader_parameter("b",P+Vector3(1,1,5));H.vi.vu=1;H.vi.place();dragon.on=true;dragon.visible=true;dragon.uv=1.0;dragon.p=P+Vector3(0,3,3);dragon.L.fill(dragon.p);dragon._corps_();en_jeu=true
 		for i in 3:
 			for q in 2:pu.maj(.016);fx.maj(.016);lampes.maj(.2)
 			await get_tree().process_frame
-	en_jeu=false;dragon.cache();H.a.coupe()
+	en_jeu=false;dragon.cache();H.a.coupe();H.po.cone.visible=false;H.vi.trou.visible=false;H.vi.ray.visible=false;H.vi.vu=0
 func echelle0()->float:var h:=float(DisplayServer.window_get_size().y);return clampf(760.0/maxf(h,1),.55,1)
 func etape(x:float,q:="")->void:
 	if q!="":hud.vt=q
@@ -260,7 +260,34 @@ func trait_fini()->void:
 		if not e.vivant or e.etat=="fuite":continue
 		var v:Vector3=e.pos()-m;var y:=v.y+1;v.y=0
 		if v.length()<r and absf(y)<2.4:e.touche(dg,v.normalized()*(-1 if boucle else 1),fo,hh,true);e.effraie(.12)
-# ---------- camera a ressorts
+# ---------- la roue des pouvoirs : bref, le pouvoir choisi part ; maintenu, le temps se suspend et on choisit
+var dtr:=0.0;var roue:=false;var rk:=0.0;var rsel:=0;var rt:=-1.0
+func roue_maj(dt:float)->void:
+	var peut:bool=libre and not cine and H.arme_ and not dragon.on and H.etat not in["mort","exec","dragon"]and trait_ in["","vol"]and not H.vi.occupe();rk=move_toward(rk,1.0 if roue else 0.0,dt*7)
+	if cmd.num>=0:
+		if peut and not roue:H.po.choisit(cmd.num);H.tO=.25
+		cmd.num=-1
+	if cmd.presse("onde")and rt<0 and peut:rt=0.0;cmd.rv=Vector2.ZERO;rsel=H.po.i
+	if rt<0:return
+	rt+=dt
+	if not peut:rt=-1;roue=false;return
+	if cmd.tient("onde"):
+		if rt>.24 and not roue:roue=true;S.bruit({"f":1500,"f2":300,"q":.7,"v":.20,"a":.01,"d":.35});S.ton({"f":110,"f2":82,"v":.20,"d":.4});vibre(15)
+		if roue:
+			rl=.12;rf=.10;H.inv=maxf(H.inv,.05)
+			if cmd.rv.length()>26*sens_roue():
+				var n:=Pouvoirs.L.size();var g:=posmod(roundi((cmd.rv.angle()+PI*.5)/TAU*n),n)
+				if g!=rsel:rsel=g;S.bref("clic",.45,1.1);vibre(8)
+	else:
+		if roue:H.po.choisit(rsel);sauve()
+		rt=-1;roue=false;H.tO=.25
+func sens_roue()->float:return get_viewport().get_visible_rect().size.y/768.0
+# ---------- cadrages : un grand pouvoir recule la camera, la baisse, ouvre le champ, puis la rend
+var cad:={}
+func cadre(o:Dictionary)->void:var v:=float(cad.get("e",0.0)) if cad.size() else 0.0;cad={"t":0.0,"T":1.5,"d":0.0,"y":0.0,"p":cp,"f":0.0,"x":0.0,"e":v};cad.merge(o,true)
+# ---------- camera a ressorts : elle a du poids, elle suit, elle respire
+var cla:=Vector2.ZERO;var clv:=Vector2.ZERO;var cep:=1.0;var cepv:=1.0;var cept:=0.0;var cbas:=0.0;var cpas:=0.0;var ccad:=Vector3.ZERO;var ccx:=0.0
+const LOIN:=[0.0,.62,1.45]
 var pres_:=0
 func camera(dt:float,l:Vector2)->void:
 	var pr:=2 if plan_!=null or pk>0 or cine or H.etat=="exec" else 1
@@ -276,15 +303,36 @@ func _camera(dt:float,l:Vector2)->void:
 	if plan_!=null:
 		var q:Dictionary=plan_;q.t+=dt;var u:=minf(1,q.t/q.d);var e:=u*u*(3-2*u)*.6+u*.4;csec=maxf(0,csec-dt*1.3*(1+csec));var s:=csec*csec*.9;cam.position=q.a.lerp(q.a2,e)+Vector3(sin(t*31)*s*.3,sin(t*.9)*.006+cos(t*40)*s*.3,0);q.vb=q.b.lerp(q.b2,e);cam.fov=lerpf(q.f,q.f2,e);cam.look_at(q.vb);cam.rotate_object_local(Vector3.BACK,sin(t*.7)*.002);H.p.visible=true;raz=true;return
 	var P:=H.pos();var ex:=func(q:float)->float:return 1-exp(-dt*q)
+	# le doigt pousse, la camera suit avec un rien d'inertie, et glisse encore un peu quand on lache
+	var fin_:=H.guide or trait_!="" or H.vi.n=="rayon";cla+=l;var pr_:Vector2=cla*ex.call(46.0 if fin_ else 26.0);cla-=pr_
+	if l!=Vector2.ZERO:clv=clv.lerp(pr_/maxf(dt,.004),ex.call(18))
+	elif fin_ or not cmd.tactile:clv=Vector2.ZERO
+	else:clv*=exp(-dt*8.5)
+	l=pr_+(clv*dt*.55 if cla.length()<.0006 and clv.length()>.05 else Vector2.ZERO);var libre_l:=l.length()<.0004
 	csec=maxf(0,csec-dt*1.3*(1+csec));var s:=csec*csec*.9;var tr:=t*31;cy=wrapf(cy-l.x,-PI,PI);cp=clampf(cp+l.y,-1.05,1.15);cg+=((1.0 if H.guide else 0.0)-cg)*ex.call(9)
-	clibre=0.0 if l!=Vector2.ZERO or H.guide or combat or trait_!="" else clibre+dt
-	if cmd.tactile and clibre>.9 and H.vit>1.2 and H.etat=="libre":
-		var a:=angle_difference(cy,atan2(H.vx,H.vz));var k:=minf(1,(clibre-.9)*1.2)*minf(1,H.vit/4.4)
-		if absf(a)<2.5:cy+=sin(a)*k*.55*dt
-		cp+=((.10 if ville else .14)-cp)*k*.5*dt
-	if raz or Vector2(P.x-cs.x,P.z-cs.y).length()>2.5:cs=Vector4(P.x,P.z,0,0);ck=1;cpr=0;cmo=0;ccb=Vector2.ZERO;cd_=2.62 if ville else 2.40;cq=Vector3.ZERO;cqv=Vector3.ZERO
+	clibre=0.0 if not libre_l or H.guide or trait_!="" or H.vi.n=="rayon" else clibre+dt;var vs:=clampf((H.vit-5.0)/2.4,0,1) if H.etat=="libre" else 0.0
+	var att_:=.8 if cmd.tactile else 1.6
+	if reg.get("suit",true)and clibre>att_ and H.vit>1.2 and H.etat in["libre","air","franchit"]and not combat:
+		# elle revient derriere lui, plus vite quand il sprinte, et regarde dans la pente
+		var a:=angle_difference(cy,atan2(H.vx,H.vz));var k:=minf(1,(clibre-att_)*1.2)*minf(1,H.vit/4.4)
+		if absf(a)<2.6:cy+=sin(a)*k*(.75+1.15*vs)*dt
+		var pe:=0.0
+		if ville:var f_:=Vector2(H.vx,H.vz).normalized();pe=clampf((C.terre(P.x+f_.x*4,P.z+f_.y*4)-C.terre(P.x-f_.x*1.5,P.z-f_.y*1.5))/5.5,-.5,.5) if H.sol and P.y<C.terre(P.x,P.z)+.6 else 0.0
+		cp+=((.10 if ville else .14)-vs*.035-pe*.42-cp)*k*(.7+.5*vs)*dt
+	elif combat and cmd.tactile and clibre>.7 and not H.guide and trait_=="":
+		# au combat elle ne vole pas la main, elle ramene seulement l'adversaire dans le champ
+		var e=proche(P,9)
+		if e!=null:var a:=angle_difference(cy,atan2(e.pos().x-P.x,e.pos().z-P.z));if absf(a)>.62 and absf(a)<2.7:cy+=signf(a)*(absf(a)-.62)*1.15*minf(1,(clibre-.7)*1.5)*dt
+	# cadrage des pouvoirs
+	var ce:=0.0
+	if cad.size():
+		cad.t+=dt;var ou:=float(cad.t)<float(cad.T);cad.e=move_toward(float(cad.e),1.0 if ou else 0.0,dt*(4.2 if ou else 1.7));ce=smoothstep(0,1,float(cad.e))
+		if ou and libre_l:cp+=(float(cad.p)-cp)*ex.call(3.2)
+		ccad=ccad.lerp(Vector3(cad.d,cad.y,cad.f),ex.call(7));ccx=lerpf(ccx,cad.x,ex.call(6));if ce<=0 and not ou:cad={}
+	else:ccad=ccad.lerp(Vector3.ZERO,ex.call(5));ccx*=exp(-dt*5)
+	if raz or Vector2(P.x-cs.x,P.z-cs.y).length()>2.5:cs=Vector4(P.x,P.z,0,0);ck=1;cpr=0;cmo=0;ccb=Vector2.ZERO;cd_=(2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))];cla=Vector2.ZERO;clv=Vector2.ZERO;cq=Vector3.ZERO;cqv=Vector3.ZERO
 	var n:=maxi(1,ceili(dt/.012));var h:=minf(dt,.1)/n
-	for i in n:cs.z+=(529*(P.x-cs.x)-46*cs.z)*h;cs.w+=(529*(P.z-cs.y)-46*cs.w)*h;cs.x+=cs.z*h;cs.y+=cs.w*h;cqv+=(-210*cq-15*cqv)*h;cq+=cqv*h;crv+=(-150*cro-17*crv)*h;cro+=crv*h
+	for i in n:cs.z+=(420*(P.x-cs.x)-41*cs.z)*h;cs.w+=(420*(P.z-cs.y)-41*cs.w)*h;cs.x+=cs.z*h;cs.y+=cs.w*h;cqv+=(-210*cq-15*cqv)*h;cq+=cqv*h;crv+=(-150*cro-17*crv)*h;cro+=crv*h
 	var b:=Vector2.ZERO;var bn:=0.0
 	if combat and not H.guide:
 		for e in E:if e.vivant and e.gr.alerte and e.etat!="fuite":
@@ -292,16 +340,21 @@ func _camera(dt:float,l:Vector2)->void:
 			if d<7:b+=v*(1-d/7);bn+=1-d/7
 		if bn>0:b/=bn;b=b.normalized()*minf(.5,b.length()*.2)
 	ccb=ccb.lerp(b,ex.call(2.6));var Y:=H.p.rotation.y;var w:=angle_difference(cy0,Y)/maxf(dt,.004);cy0=Y;cvi+=((clampf(w*H.vit*.0021,-.026,.026) if H.sol else 0.0)-cvi)*ex.call(3.2)
-	cserre=lerpf(cserre,1.0 if H.etat=="exec" else 0.0,ex.call(6));var vit:=minf(1,H.vit/8);cd_+=(((2.62 if ville else 2.40)+(.42 if combat and ville else .35 if combat else 0.0)+((2.8 if ville else 1.3) if dragon.on else 0.0)-cg*.75-cserre*.7+(.35 if H.etat=="air" else 0.0)+maxf(0,-(H.vx*sin(cy)+H.vz*cos(cy)))*.13)-cd_)*ex.call(5);cam.fov+=((54+vit*11-cg*5-cserre*6+(4 if combat else 0)+(3 if H.etat=="esquive" else 0)+(1-ck)*15)-cam.fov)*ex.call(5)
-	var S:=sin(cy);var K:=cos(cy);var c_:=cos(cp);var d:=Vector3(S*c_,-sin(cp),K*c_);ch+=(P.y-ch)*(1-exp(-dt*(14 if absf(P.y-ch)>1.5 else 9)))
+	cserre=lerpf(cserre,1.0 if H.etat=="exec" else 0.0,ex.call(6));var vit:=minf(1,H.vit/8);cd_+=(((2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))]*(1.0 if ville else .6)+vs*.30+ccad.x*ce*(1.0 if ville else .55)+(-.55 if H.vi.n=="rayon" else 0.0)+(.42 if combat and ville else .35 if combat else 0.0)+((2.8 if ville else 1.3) if dragon.on else 0.0)-cg*.75-cserre*.7+(.35 if H.etat=="air" else 0.0)+maxf(0,-(H.vx*sin(cy)+H.vz*cos(cy)))*.13)-cd_)*ex.call(5);cam.fov+=((54+vit*10+vs*3+ccad.z*ce+(3.0*sin(t*23)*.12 if H.vi.n=="rayon" else 0.0)-cg*5-cserre*6+(4 if combat else 0)+(3 if H.etat=="esquive" else 0)+(1-ck)*15)-cam.fov)*ex.call(5)
+	var S:=sin(cy);var K:=cos(cy);var c_:=cos(cp);var d:=Vector3(S*c_,-sin(cp),K*c_);ch+=(P.y-ch)*(1-exp(-dt*(14.0 if absf(P.y-ch)>1.3 else 5.5 if H.etat in["air","franchit"]else 9.0)));cbas+=(vs-cbas)*ex.call(3)
 	if raz:ch=P.y;raz=false
-	var ep:=.42+cg*.16+cpr*.30;var y:=ch+1.50-vit*.05+cg*.08+(1-ck)*.34;var a:=Vector3(P.x-K*ep*.4,y,P.z+S*ep*.4);var o:=Vector3(cs.x-K*ep*.4+ccb.x,y,cs.y+S*ep*.4+ccb.y);var r:=C.rayon(a,o,.16,true)
+	# l'epaule change de cote quand un mur mange la vue
+	var ha:=Vector3(P.x,ch+1.45,P.z);var dte:=C.rayon(ha,ha+Vector3(-K*.85,0,S*.85)-d*.9,.08,true);var gau:=C.rayon(ha,ha+Vector3(K*.85,0,-S*.85)-d*.9,.08,true)
+	if dte.size()and gau.is_empty():cept+=dt;if cept>.18:cepv=-1.0
+	elif dte.is_empty():cept-=dt;if cept<-1.1 or gau.size():cepv=1.0
+	cept=clampf(cept,-1.2,.3);cep+=(cepv-cep)*ex.call(3.4)
+	var ep:=(.42+cg*.16+cpr*.30+(.16 if H.vi.n=="rayon" else 0.0)+ccx*ce)*cep;var y:=ch+1.50-vit*.03-cbas*.13+cg*.08+(1-ck)*.34+ccad.y*ce;var a:=Vector3(P.x-K*ep*.4,y,P.z+S*ep*.4);var o:=Vector3(cs.x-K*ep*.4+ccb.x,y,cs.y+S*ep*.4+ccb.y);var r:=C.rayon(a,o,.16,true)
 	if r.size():o=a.lerp(o,maxf(0,r.t-.1))
 	var but:=o-d*cd_+Vector3(-K*ep,0,S*ep);r=C.rayon(o,but,.17,true);var k:=maxf(.15,r.t-.03) if r.size()else 1.0;ck=k if k<ck else ck+(k-ck)*ex.call(4);var x:=o.lerp(but,ck);var lo:=x.distance_to(o);var pr:=clampf((1.75-lo)/1.1,0,1);cpr+=(pr-cpr)*ex.call(7);x.y=maxf(x.y,maxf(.22,C.terre(x.x,x.z)+.28) if ville else .25);var hm:=0.0
 	if pr>0:
 		# dos au mur : la camera passe par-dessus l'epaule, sans traverser un plafond
 		var mx:=.40+clampf((.95-lo)/.45,0,1)*.34;r=C.rayon(x,x+Vector3(0,1.25,0),.12,true);hm=pr*minf(mx,maxf(0,r.t*1.25-.1) if r.size()else mx)
-	cmo+=(hm-cmo)*ex.call(7);x.y+=cmo;d.y-=cmo*(.40+maxf(0,cmo-.40)*1.1);d=d.normalized();cam.position=Vector3(x.x+sin(tr)*s*.5+cq.x,maxf(x.y+cos(tr*1.27)*s*.5+cq.y,x.y-.35),x.z+cq.z);cam.look_at(x+d+cq*Vector3(.4,.55,.4));cam.rotate_object_local(Vector3.BACK,sin(tr*.8)*s*.05+cro+cvi);H.p.visible=lo>.6
+	cmo+=(hm-cmo)*ex.call(7);x.y+=cmo;d.y-=cmo*(.40+maxf(0,cmo-.40)*1.1);d=d.normalized();var vq:=t*1.0;var am_:=.0045+.010*cbas;var bo:=Vector2(sin(vq*.83)+.6*sin(vq*1.97+1.3),sin(vq*1.11+.7)+.5*sin(vq*2.43))*am_;x+=Vector3(-K,0,S)*bo.x;x.y+=bo.y;cam.position=Vector3(x.x+sin(tr)*s*.5+cq.x,maxf(x.y+cos(tr*1.27)*s*.5+cq.y,x.y-.35),x.z+cq.z);cam.look_at(x+d+cq*Vector3(.4,.55,.4));cam.rotate_object_local(Vector3.BACK,sin(tr*.8)*s*.05+cro+cvi+bo.x*.12);H.p.visible=lo>.6
 func vise(dt:float)->void:
 	if not H.guide:verrou=null;cible=H.pos()+Vector3(0,1.3,0)-cam.global_basis.z*5;return
 	var d:=-cam.global_basis.z;var a:=cam.global_position+d*2.6;var r:=C.rayon(a,a+d*30);var L:float=r.t*30 if r.size()else 30.0;var b=null;var bs:=.105
@@ -325,7 +378,7 @@ func _process(dt0:float)->void:
 	else:pas_(dt0)
 	S.maj(dt0);resolution(vrai)
 func pas_(dt0:float,fin:=true)->void:
-	var l:=cmd.lit(dt0);trait_maj(dt0);var k:=1.0
+	dtr=dt0;var l:=cmd.lit(dt0);trait_maj(dt0);roue_maj(dt0);var k:=1.0
 	if rl>0:rl-=dt0;k=rf
 	if gel>0:gel-=dt0;k=.04
 	var dt:=dt0*k;t+=dt;if passe and not cine:passe=false
@@ -421,6 +474,8 @@ func nettoie()->void:
 	for a in A:a.queue_free()
 	for c in cibles:c.o.queue_free();c.col.off=true
 	if pu!=null:pu.vide()
+	if H!=null:H.po.vide();H.vi.vide()
+	cad={};roue=false
 	E.clear();groupes.clear();A.clear();cibles.clear();fx.bal.clear();marq.clear();TJ.clear();act=null;boss=null;regarde_lan=null;combat=false;if dragon.on:dragon.cache()
 # ---------- temps scenarise : une etape est une suite d'attentes ; si le tour change, elles s'eteignent sans suite
 class Attente extends RefCounted:

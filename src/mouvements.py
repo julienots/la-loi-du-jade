@@ -26,6 +26,12 @@ def saut(nom,a,b,traj=True,**k):
     if traj: c=prise(nom,4)['P'];q=c[b,0]-c[a,0];k['lacet']=float(np.arctan2(q[0],q[2]))
     else: k['lacet']=float(cap(prise(nom,4))[a])
     c=coupe(nom,a,b,fps=30,sol=False,**k);c.pop('m');d=c['d'];n=len(d);W,P=chaine(c['L'],d);print(nom,'appel',[round(float(P[0,IB['foot.'+z],1]),2) for z in'LR'],'reception',[round(float(P[-1,IB['foot.'+z],1]),2) for z in'LR'],'haut',d[:,1].round(2).tolist()[::4]);d[:,1]=np.linspace(min(d[0,1],0),min(d[-1,1],0),n);return c
+def vrille(nom,a,b,i0,i1,trop,vit=1.,**k):
+    """saut vrille : le tour en trop est retire pendant le vol seulement, il retombe face a la cible"""
+    c=coupe(nom,a,b,**k);F=c['fps'];n=len(c['L']);t=np.arange(n)/F*30+a;u=np.clip((t-i0)/(i1-i0),0,1);w=u*u*(3-2*u);W,P=chaine(c['L'],c['d']);h=(H[IB['upperleg01.L']]+H[IB['upperleg01.R']])/2-H[0];m=np.asarray(c['m']).copy();L=c['L'].copy();d=np.asarray(c['d']).copy();dm=np.gradient(m,axis=0)
+    for i in range(n):
+        R=Ro.from_euler('y',-trop*w[i],degrees=True).as_matrix();x=d[i]+H[0]+L[i,0]@h;L[i,0]=R@L[i,0];d[i]=R@x-H[0]-L[i,0]@h;dm[i]=(R@np.array([dm[i,0],0,dm[i,1]]))[[0,2]]
+    c.update(L=L,d=d,m=np.cumsum(dm,0)-dm[0]);return c
 def haut(bas,g,part=1.):
     """jambes d'une prise, haut du corps d'une autre"""
     A=fait(('',bas))[1];G=fait(('',g))[1];n=len(A['L']);ng=len(G['L'])-1;L=A['L'].copy();r=max(1,round((n-1)/ng))*ng/(n-1);Wa,_=chaine(A['L'],A['d']);Wg,_=chaine(G['L'],G['d'])
@@ -64,7 +70,7 @@ def geste(nom):
     for m,s in({'cri':((0,1),),'recoit':(),'garde':()}.get(nom,((0,1),(n-1,-1)))): # raccord exact avec repos
         for u in range(12): i=m+s*u;g=1-u/12;g=g*g*(3-2*g);r['L'][i]=mel(r['L'][i],r0['L'][(i if s>0 else (N-u))%N],g);r['d'][i]=r['d'][i]*(1-g)+r0['d'][(i if s>0 else (N-u))%N]*g
     return r
-FN=dict(s=saut,g=geste,b=boucle,c=coupe,f=frappe,t=tenue,o=corps,h=haut)
+FN=dict(r=vrille,s=saut,g=geste,b=boucle,c=coupe,f=frappe,t=tenue,o=corps,h=haut)
 B=lambda *a,**k:('b',a,k);C=lambda *a,**k:('c',a,k);F=lambda *a,**k:('f',a,k);T=lambda *a,**k:('t',a,k);O=lambda *a,**k:('o',a,k);M=lambda *a,**k:('h',a,k)
 G=lambda *a,**k:('g',a,k);X_=lambda *a,**k:('s',a,k);EG=B('14_01',285,345,18,46,fond=6,main=PO)
 LISTE=dict(
@@ -80,6 +86,11 @@ LISTE=dict(
  esquive=C('127_23',9,60,vit=2.,main=PO,lacet='traj'),esquive_ar=C('17_10',170,196,vit=1.7,main=PO),bouclier=C('144_26',34,46,vit=1.5,main=PO),
  saut=X_('127_26',17,35,main=PO,serre=(6.,4.)),saut2=X_('49_05',12,28,main=PO,serre=(6.,4.)),saut3=X_('127_21',18,33,main=PO,serre=(6.,4.)),saut0=X_('16_03',45,64,traj=False,main=PO,serre=(8.,6.)),recep=C('16_03',62,92,vit=1.25,main=SO,lacet='f0'),
  impulsion=C('13_11',50,60,main=PO,vit=1.3),air=T('13_11',62,67,1.6,main=PO),reception=C('13_11',74,96,vit=1.35,main=PO),genou=M(T('23_03',62,112,5.,main=SO),('v','genou')),pleure=M(T('23_03',62,112,5.,main=SO),B('79_72',84,212,48,118,fond=10,main=SO),mains=dict(L=dict(ext=10.,av=38.,ext2=-6.,av2=88.),R=dict(ext=4.,av=58.,ext2=-27.,av2=166.,tor2=30.))),exec=F('02_05',284,322,303,'RightHand',main=PO,avant=.42),parapluie=('v','e_garde'),
+ # --- pouvoirs et franchissements (3.1)
+ fouet=F('02_08',36,100,56,'RightHand',main=(SO[0],OU[1]),avant=.42,fin=1.3),rafale=F('14_03',1236,1277,1245,'LeftHand',main=PO,avant=.24),
+ appel=C('86_06',2134,2182,vit=1.2,main=OU,lacet='f0'),abat=C('02_06',406,470,vit=1.35,main=PO,lacet='f0'),leve=C('02_06',444,486,vit=1.1,main=OU,lacet='f0'),tient=T('02_06',484,492,1.8,main=OU,lacet='f0'),
+ tornade=('r',('87_01',38,102,50,76,140),dict(main=PO,lacet='f0')),pousse=C('13_27',380,404,main=OU,lacet='f0'),rayon=T('13_27',399,403,1.2,main=OU,lacet='f0'),
+ franchit=X_('127_25',12,40,main=OU,serre=(12.,10.)),hisse=X_('01_12',482,548,traj=False,main=PO),
  # --- Crocs Noirs
  e_repos=B('139_02',5,232,90,200,fond=18,main=SO,debout=dict(appui=-.4,dos=-1.,larg=.29,avance=.04,ouv=(16,9),bras={'*':dict(ext=11.,ext2=5.,av2=16.)})),e_repos2=T('40_10',374,408,6.,main=SO),e_repos3=B('111_28',290,470,70,160,fond=16,main=SO),
  e_garde=EG,e_garde2=B('17_10',225,300,18,60,fond=6,main=PO),

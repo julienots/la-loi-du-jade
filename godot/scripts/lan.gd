@@ -5,6 +5,10 @@ func _init(j,x:float,z:float,ry:float)->void:
 	J=j;p=Corps.new("lan");p.position=Vector3(x,J.C.sol(x,z,99),z);p.rotation.y=ry;p.nom_="lan";p.solf=(func(a,b,c):return J.C.sol(a,b,c,.34));p.joue("garde",0);J.add_child(p);gr={"m":[self],"alerte":false,"vue":0.0,"chef":null};J.groupes.append(gr);J.E.append(self)
 func pos()->Vector3:return p.position
 func effraie(_q)->void:pass
+# elle danse : aucun anneau ne la saisit, elle glisse a cote
+var prise:=Callable();var kt:=0.0;var vx:=0.0;var vz:=0.0
+func saisi(_f:Callable,_k:=0.0)->bool:return false
+func lache(_d:Vector3,_f:float,_h:float)->void:pass
 func lance(_a=null,_b=null,_c=null)->void:pass
 # une phase : 1 il frappe dans le vide, 2 elle frappe et il doit accompagner, 3 elle detourne les anneaux
 func passe(f:int,k:int)->void:

@@ -52,7 +52,7 @@ func joue(nm:String,fondu:=.18,o:={})->Dictionary:
 	piste={"c":c,"t":o.get("debut",0.0),"vit":o.get("vit",1.0),"mm":null,"boucle":c.has("v")or boucle_de(nm)};inertie(maxf(.02,fondu*.5));return piste
 static func boucle_de(n:String)->bool:
 	for m in["repos","plane","genou","pleure","recoit","vise","peur","rend","parle","calme"]:if n.contains(m):return true
-	return n.ends_with("garde")or n.ends_with("garde2")or n.ends_with("doigt")or n.begins_with("air")
+	return n=="tient"or n=="rayon"or n.ends_with("garde")or n.ends_with("garde2")or n.ends_with("doigt")or n.begins_with("air")
 func en_allure()->Allure:
 	if al==null:al=Allure.new(self)
 	if piste.mm!=al:al.entre();piste={"c":Base.clips.marche,"mm":al,"t":0.0,"vit":1.0,"boucle":true}

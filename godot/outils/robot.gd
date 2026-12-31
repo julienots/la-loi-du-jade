@@ -73,12 +73,16 @@ func ecran()->void:
 	for i in 40:J.cmd.L.append(ec*Vector2(.35+.3*i/40.0,.42+.13*sin(i*.2)));pas(.018)
 	await photo()
 func hasard()->void:
-	seed(int(OS.get_environment("GRAINE")));var L:=[[45,15],[-35,3],[-118,-10],[78,-214],[60,5],[-42,160]];J.H.pvm=300;var st:={};var bas:=0;var nan_:=0;var saut:=0;var morts:=0
+	seed(int(OS.get_environment("GRAINE")));var L:=[[45,15],[-35,3],[-118,-10],[78,-214],[60,5],[-42,160]];J.H.pvm=300;var st:={};var bas:=0;var nan_:=0;var saut:=0;var morts:=0;var cb:=0;var eb:=0;var eh:=0;var lg:=0;J.sauve_.violet=true
 	for tour in 6:
 		met(L[tour][0],L[tour][1],randf()*6);J.H.pv=300;J.H.etat="libre"
 		for i in 3000:
 			if i%45==0:J.cmd.auto=Vector2.ZERO if randf()<.2 else Vector2.from_angle(randf()*TAU)*randf_range(.4,1);J.cmd.maj_=randf()<.5
-			if randf()<.05:tape(["frappe","frappe","frappe","saut","esquive","onde","trait"].pick_random())
+			if randf()<.05:tape(["frappe","frappe","frappe","saut","esquive","onde","trait","violet"].pick_random())
+			if randf()<.02:J.cmd.num=randi()%6
+			if randf()<.012:J.cmd._met(["onde","violet"].pick_random(),true)
+			if randf()<.05:J.cmd.rv+=Vector2.from_angle(randf()*TAU)*40
+			if J.H.vi.jauge<20 and randf()<.02:J.H.vi.jauge=100
 			if randf()<.01:J.cmd.k[["frappe","parade","guide","saut"].pick_random()]=true;tape("guide")
 			if randf()<.03:J.cmd.k={}
 			if J.trait_ in["pret","dessin"]:
@@ -88,5 +92,128 @@ func hasard()->void:
 			var a:=J.H.pos();var et:String=J.H.etat;J.pas_(1/60.0);var b:=J.H.pos();st[J.H.etat]=st.get(J.H.etat,0)+1
 			if not b.is_finite()or not J.cam.position.is_finite():nan_+=1
 			if a.distance_to(b)>1.2 and et!="mort":saut+=1;print("  bond ",et," ",a," ",b)
-			if b.y<J.C.terre(b.x,b.z)-1:bas+=1
-	print("GRAINE ",OS.get_environment("GRAINE")," etats ",st," nan ",nan_," sauts ",saut," sous terre ",bas," vivants ",J.E.filter(func(e):return e.vivant).size()," anneaux ",J.H.a.d.map(func(a):return a.etat))
+			if b.x<700 and b.y<J.C.terre(b.x,b.z)-1:bas+=1
+			if b.x<700 and J.cam.position.y<J.C.terre(J.cam.position.x,J.cam.position.z)+.02:cb+=1
+			var ee:String=J.H.etat;lg=lg+1 if ee==et and ee!="libre" else 0
+			if lg==600:print("  coince dans ",ee," ",J.H.po.n," ",J.H.vi.n)
+			for d in J.H.vi.d:if not d.x.is_finite():nan_+=1
+			for e in J.E:
+				if not e.pos().is_finite():nan_+=1
+				elif e.vivant and e.pos().x<700 and e.pos().y<J.C.terre(e.pos().x,e.pos().z)-1:
+					eb+=1
+					if eb%10==1:print("  dessous ",e.etat," ",e.pos().snappedf(.1)," sol ",snappedf(J.C.terre(e.pos().x,e.pos().z),.1)," heros ",J.H.etat," ",J.H.po.n," ",J.H.vi.n," h ",J.H.pos().snappedf(.1))
+				if e.vivant and e.pos().y>J.C.sol(e.pos().x,e.pos().z,e.pos().y)+6:eh+=1
+	print("GRAINE ",OS.get_environment("GRAINE")," etats ",st," nan ",nan_," sauts ",saut," sous terre ",bas," cam sous terre ",cb," ennemis sous terre ",eb," trop hauts ",eh," vivants ",J.E.filter(func(e):return e.vivant).size()," anneaux ",J.H.a.d.map(func(a):return a.etat))
+# calibrage : temps et distances mesures, sans image
+var OU_:=Vector2(30,4)
+func degage()->void:
+	# un pre sans mur ni pente a trente metres a la ronde
+	var b:=1e9
+	for x in range(-280,281,8):for z in range(-280,281,8):
+		var h:=J.C.terre(x,z);var pi:=0.0;var ok:=h>.2
+		if not ok:continue
+		for k in 24:
+			var a:=k*TAU/24;for r:float in[5.0,9.0,13.0,16.0]:
+				var u:=x+cos(a)*r;var v:=z+sin(a)*r;pi+=absf(J.C.terre(u,v)-h)*(1.0 if J.C.terre(u,v)>-.1 else 9.0)
+				if J.C.pousse(Vector3(u,J.C.terre(u,v),v),.8,1.7)[1]:ok=false
+		if ok and pi<b:b=pi;OU_=Vector2(x,z)
+	print("degage ",OU_," ecart ",b/96)
+func calibre()->void:
+	J.reg.suit=false;paix();OU_=Vector2(-72,-32);var Q:=[[.45,false,"marche"],[.8,false,"trot"],[1.0,true,"sprint"]]
+	for q in Q:
+		met(OU_.x,OU_.y,PI/2);va(0,0);pas(1);gl.clear();va(0,q[0],q[2]=="sprint");var p0:=J.H.pos();var t90:=-1.0;var fin:=0.0
+		for i in 150:
+			J.pas_(1/60.0);mesure();if t90<0:
+				var v9:float={"marche":1.1,"trot":4.0,"sprint":6.8}[q[2]]
+				if J.H.vit>v9:t90=i/60.0
+			fin=J.H.vit
+		var a:=J.H.pos();va(0,0);var ts:=0.0
+		for i in 120:J.pas_(1/60.0);mesure();if J.H.vit>.25:ts=i/60.0
+		print("%-7s v %.2f  90%% en %.2f s  arret %.2f s sur %.2f m"%[q[2],fin,t90,ts,J.H.pos().distance_to(a)]);bilan(q[2])
+	for q in[[.8,false,"trot"],[1.0,true,"sprint"]]:
+		for an in[90,180]:
+			met(OU_.x,OU_.y,PI/2);va(0,0);pas(1);va(0,q[0],q[1]);pas(1.4);gl.clear();var cy0:float=J.cy;var p0:=J.H.pos();var d0:=Vector3(sin(J.H.p.rotation.y),0,cos(J.H.p.rotation.y));var tt:=0.0;var mn:=99.0;var dep:=0.0;var y0:float=J.H.p.rotation.y
+			J.cy=cy0+deg_to_rad(an)
+			for i in 120:
+				J.pas_(1/60.0);mesure();mn=minf(mn,J.H.vit);dep=maxf(dep,(J.H.pos()-p0).dot(d0))
+				if tt==0 and absf(angle_difference(J.H.p.rotation.y,y0+deg_to_rad(an)))<.15:tt=i/60.0
+			print("virage %s %d : tourne en %.2f s, vitesse mini %.2f, depasse de %.2f m"%[q[2],an,tt,mn,dep]);bilan("  ")
+func vire()->void:
+	paix();OU_=Vector2(-72,-32);met(OU_.x,OU_.y,PI/2);pas(1);va(0,1,true);pas(1.4);J.cy+=PI/2;var y0:float=J.H.p.rotation.y
+	for i in 20:pas(.1);print("%.1f dir %.0f corps %.0f vit %.2f s %.2f mm %s w %.2f clib %.2f cy %.0f"%[(i+1)*.1,rad_to_deg(angle_difference(y0,atan2(J.H.vx,J.H.vz))),rad_to_deg(angle_difference(y0,J.H.p.rotation.y)),J.H.vit,Vector2(J.H.sx,J.H.sz).length(),J.H.p.piste.mm!=null,J.H.p.al.w,J.clibre,rad_to_deg(angle_difference(y0,J.cy))])
+# chaque pouvoir contre un groupe : degats, etats de sortie, positions folles
+func pouvoirs()->void:
+	J.H.pvm=1e5
+	for k in 8:
+		J.nettoie();met(-72,-32,PI/2);J.H.pv=1e5;J.H.en=J.H.enm;J.H.vi.jauge=100;J.H.vi.vu=1;var X:=-72.0;var g:Dictionary=J.groupe([["sbire",X+4,-32,-1.5],["sbire",X+5,-30,-1.5],["lame",X+5.5,-34,-1.5],["colosse",X+7,-32,-1.5],["tireur",X+9,-29,-1.5]],{"vue":0.0});J.cy=PI/2;pas(.3);var L:Array=J.E.duplicate();var p0:=0.0
+		for e in L:p0+=e.pv
+		if k<6:J.H.po.choisit(k);J.H.tO=.25
+		else:J.cmd._met("violet",true);if k==6:pas(.05);J.cmd._met("violet",false)
+		var tl:=-1.0;var fou:=0;var st:={};var mx:=0;var tot:=0
+		for i in 300:
+			if k==7 and i==150:J.cmd._met("violet",false)
+			var c:=Time.get_ticks_usec();J.pas_(1/60.0);var d:=Time.get_ticks_usec()-c;mx=maxi(mx,d);tot+=d;st[J.H.etat]=st.get(J.H.etat,0)+1
+			if tl<0 and i>20 and J.H.etat=="libre":tl=i/60.0
+			if not J.H.pos().is_finite()or not J.cam.position.is_finite():fou+=1
+			for e in L:if not e.pos().is_finite()or e.pos().y<J.C.terre(e.pos().x,e.pos().z)-.6 or e.pos().distance_to(J.H.pos())>40:fou+=1
+		var p1:=0.0;for e in L:p1+=maxf(0,e.pv)
+		print("%-9s degats %4d sur %d, hors combat %d, main rendue a %.2f s, fous %d, tenus %d, moyenne %.2f ms pire %.1f, %s"%[(Pouvoirs.L[k].n if k<6 else "sing" if k==6 else "rayon"),p0-p1,p0,L.filter(func(e):return not e.vivant or e.etat in["fuite","rend"]).size(),tl,fou,L.filter(func(e):return e.etat=="tenu").size(),tot/300000.0,mx/1000.0,st])
+func suite()->void:
+	J.sauve_.violet=true;var EV:=[[0,"neuf"],[.3,"P5"],[3.4,"neuf"],[3.6,"violet",true],[5,"violet",false]];var d=load("res://outils/duo.gd").new();var a:PackedStringArray=["-72","-32","1.57"];met(-72,-32,PI/2)
+	for i in 400:
+		var t:=i/60.0
+		while EV.size() and EV[0][0]<=t:
+			var e:Array=EV.pop_front()
+			if e[1]=="neuf":d.neuf(J,a)
+			elif e[1]=="P5":J.H.po.choisit(5);J.H.tO=.25
+			else:J.cmd._met(e[1],e[2])
+		J.pas_(1/60.0)
+		if i%9==0:print("%.2f %s po=%s %.2f vi=%s %.2f tapp %.2f rl %.2f combat %s file %d pluie %d libre %s vu %.2f sol %s"%[t,J.H.etat,J.H.po.n,J.H.po.t,J.H.vi.n,J.H.vi.t,J.H.vi.tapp,J.rl,J.combat,J.H.po.file.size(),J.H.po.pluie.size(),J.libre,J.H.vi.vu,J.H.sol])
+func murets()->void:
+	# tous les obstacles a enjamber ou gravir du village : on essaie chacun, a pied et lance
+	paix();J.reg.suit=false;var vus:={};var R:={"franchit":0,"hisse":0,"saut":0,"rien":0};var fou:=0;var ex:=[];var n:=0
+	for x in range(-60,61,3):for z in range(-60,61,3):
+		var P:=Vector3(x,J.C.terre(x,z),z)
+		if P.y<.1 or J.C.pousse(P,.4,1.7)[1]or J.C.sol(x,z,P.y+3)>P.y+.3:continue
+		for k in 8:
+			var D:=Vector3(sin(k*PI/4),0,cos(k*PI/4));var t:Dictionary=J.C.rayon(P+Vector3(0,.5,0),P+Vector3(D.x*3,.5,D.z*3),.02)
+			if t.is_empty()or absf(t.n.y)>.3:continue
+			var h:float=J.C.dessus(t.p.x+D.x*.14,t.p.z+D.z*.14,P.y+2.6)-P.y;if h<.45 or h>2.5:continue
+			var c:=Vector2i(roundi(t.p.x),roundi(t.p.z));if vus.has(c):continue
+			vus[c]=1;n+=1;if n>90:continue
+			met(x,z,atan2(D.x,D.z));J.cy=atan2(D.x,D.z);va(0,1,n%2==0);if n%2==0:J.H.vx=D.x*6;J.H.vz=D.z*6;J.H.sx=D.x*6;J.H.sz=D.z*6;J.H.vit=6.0
+			var f:="rien";var y0:float=J.H.pos().y;var mxs:=0.0;var av:Vector3=J.H.pos()
+			for i in 110:
+				var d:Vector3=J.H.pos();if n%2 and J.H.sol and J.H.etat=="libre" and Vector2(t.p.x-d.x,t.p.z-d.z).length()<.75 and f=="rien":J.H.tS=.2
+				J.pas_(1/60.0);var q:Vector3=J.H.pos();mxs=maxf(mxs,q.distance_to(av));av=q
+				if J.H.etat=="franchit" and f=="rien":f=J.H.ft.n
+				if not q.is_finite()or q.y<J.C.terre(q.x,q.z)-.5 or J.C.pousse(q,.2,1.5)[1]and J.H.etat=="libre" and J.C.pousse(q,.2,1.5)[0].distance_to(q)>.12:fou+=1
+			if mxs>.32:print("saut de position %.2f a %s %s h %.2f"%[mxs,t.p.snappedf(.1),f,h])
+			R[f]+=1
+			if f=="rien":
+				met(x,z,atan2(D.x,D.z));J.H.p.position=t.p-D*.62;var P2:Vector3=J.H.pos();P2.y=J.C.sol(P2.x,P2.z,P2.y+.5,.3);var N:=Vector3(-t.n.x,0,-t.n.z).normalized();var b:=Vector3(t.p.x,0,t.p.z);var ep:=-1.0
+				for kk in range(1,9):
+					var q:=b+N*(.2*kk);if J.C.dessus(q.x,q.z,P2.y+2.6)-P2.y<h-.35:ep=.2*kk;break
+				var q2:=b+N*.46;var y1:float=J.C.sol(q2.x,q2.z,P2.y+h+.1,.2)
+				if ex.size()<40:ex.append(("SPRINT " if n%2==0 else "SAUT ")+"RIEN %d,%d h %.2f ny %.2f N.D %.2f ep %.1f y1-h %.2f pousse %s rayon %s"%[x,z,h,t.n.y,N.dot(D),ep,y1-P2.y-h,J.C.pousse(Vector3(q2.x,y1,q2.z),.24,1.65)[1],J.C.rayon(P2+Vector3(0,.6,0),P2+Vector3(0,h+1.5,0),.1).is_empty()])
+			if f!="rien" and ex.size()<60:ex.append("%s %.0f,%.0f lacet %.2f h %.2f"%[f,x,z,atan2(D.x,D.z),h])
+	va(0,0);print(n," obstacles ",R," fous ",fou);for e in ex:print("  ",e)
+func dedans()->void:
+	seed(int(OS.get_environment("GRAINE")));J.H.pvm=300;J.sauve_.violet=true
+	for li in[["salle",1400.0,-6.0],["auberge",1000.0,0.0]]:
+		J.nettoie();J.heure("nuit");J.lieu(li[0]);J.H.armer(true);J.libre=true;J.H.place(Vector3(li[1],0,li[2]),PI);J.cy=PI;J.raz=true;var X:float=li[1];var so:=0;var nan_:=0;var sm:=0;var ct:=0;var st:={};var lg:=0
+		for tour in 8:
+			J.groupe([["sbire",X-2,li[2]-3,0.0],["lame",X+2,li[2]-3,0.0],["sbire",X,li[2]-4,0.0]],{"vue":0.0});J.H.po.choisit(tour%6);J.H.en=100;J.H.vi.jauge=100;J.H.pv=300
+			if tour<6:J.H.tO=.25
+			else:J.cmd._met("violet",true)
+			for i in 300:
+				if tour==6 and i==5 or i==170:J.cmd._met("violet",false)
+				if i>200 and i%40==0:J.cmd.auto=Vector2.from_angle(randf()*TAU)
+				var a:=J.H.pos();J.pas_(1/60.0);var b:=J.H.pos();st[J.H.etat]=st.get(J.H.etat,0)+1
+				if not b.is_finite():nan_+=1
+				if a.distance_to(b)>1.2:so+=1
+				var pl:Dictionary=J.C.rayon(b+Vector3(0,1.2,0),J.cam.position,.02);if pl.size():ct+=1
+				for d in J.H.vi.d:if J.H.vi.n!="" and J.C.rayon(b+Vector3(0,1.2,0),d.x,.02).size():sm+=1
+				for e in J.E:if e.vivant and(e.pos().y<-.3 or J.C.pousse(e.pos(),.1,.8)[1]):lg+=1
+			J.cmd.auto=Vector2.ZERO
+		print(li[0]," etats ",st," nan ",nan_," sauts ",so," camera derriere un mur ",ct," violets dans un mur ",sm," ennemis dans un mur ",lg)

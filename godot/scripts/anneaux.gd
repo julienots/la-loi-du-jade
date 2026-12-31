@@ -3,7 +3,7 @@ class_name Anneaux extends Node3D
 const KA:=.82
 const TR:=20;const TL:=58
 class A:
-	var i:int;var c:String;var k:int;var etat:="bras";var x:=Vector3.ZERO;var v:=Vector3.ZERO;var q:=Quaternion.IDENTITY;var t:=0.0;var spin:=0.0;var h:=PackedVector3Array();var att:=0.0;var ro:=0.0;var rk:=1.0;var b:=0.0;var bv:=0.0;var s:=0.0;var s0:=0.0;var ee:=0.0;var tg:=Vector3.FORWARD;var o:=Vector3.ZERO;var w:=Vector3.ZERO;var arme:=false;var col:=0;var at:=0.0;var D:=1.0;var g:=0.0;var m:=0.0;var rg:=0;var flash:=0.0;var tl:=-1.0;var f:=0.0;var pv:=Vector3.ZERO;var tm:=0.0
+	var i:int;var c:String;var k:int;var etat:="bras";var x:=Vector3.ZERO;var v:=Vector3.ZERO;var q:=Quaternion.IDENTITY;var t:=0.0;var spin:=0.0;var h:=PackedVector3Array();var att:=0.0;var ro:=0.0;var rk:=1.0;var b:=0.0;var bv:=0.0;var s:=0.0;var s0:=0.0;var ee:=0.0;var tg:=Vector3.FORWARD;var o:=Vector3.ZERO;var w:=Vector3.ZERO;var arme:=false;var col:=0;var at:=0.0;var D:=1.0;var g:=0.0;var m:=0.0;var rg:=0;var flash:=0.0;var tl:=-1.0;var f:=0.0;var pv:=Vector3.ZERO;var tm:=0.0;var tir=null
 var p:Corps;var d:Array[A]=[];var mm:MultiMesh;var mat:ShaderMaterial;var T:=0.0;var guide:=false;var el:={"L":9.0,"R":9.0};var ra:={};var tc=null;var fg=null;var lum:OmniLight3D;var ac:=0.0;var tr:MeshInstance3D;var tm_:ShaderMaterial;var hh:=PackedVector3Array();var ff:=PackedFloat32Array();var mo:MultiMesh;var touches:={};var en:=.62
 signal depart(a:A);signal retour(a:A,plein:bool);signal touche(a:A,p:Vector3,q:Vector3);signal sur_mur(p:Vector3,a:A);signal trace_finie()
 var mur:=Callable();var lent:=1.0;var retenu:=false;var nid:=Callable();var visible_:=true
@@ -44,7 +44,7 @@ func eveille(o:Dictionary)->void:
 	for a in d:a.etat="orbe";a.t=9
 func tout_bras()->void:
 	guide=false;fg=null;tc=null;lent=1;retenu=false
-	for a in d:a.etat="bras";a.f=0;a.ro=0;a.b=0;a.bv=0;a.tl=-1
+	for a in d:a.tir=null;a.etat="bras";a.f=0;a.ro=0;a.b=0;a.bv=0;a.tl=-1
 func dehors()->bool:
 	for a in d:if a.etat!="bras":return true
 	return false
@@ -84,18 +84,24 @@ func lance()->void:
 	if guide:return
 	guide=true;fg=null;tc=null;touches.clear()
 	for a in d:
-		a.att=.030*(a.k if a.c=="R" else a.k+5)
+		a.tir=null;a.att=.030*(a.k if a.c=="R" else a.k+5)
 		if a.etat=="bras":a.etat="part"
 		else:a.etat="vol";a.t=0
 func rappel()->void:
 	if not guide:return
 	guide=false;tc=null;var L:=d.filter(func(a):return a.etat!="bras");L.sort_custom(func(a,b):return a.k>b.k if a.k!=b.k else a.c>b.c)
 	for i in L.size():var a:A=L[i];a.etat="bras" if a.etat=="part" else "retour";a.t=-i*.022;a.arme=false;a.col=0
-func _rentre(a:A,t:=0.0)->void:a.etat="retour";a.t=t;a.arme=false;a.col=0
+func _rentre(a:A,t:=0.0)->void:a.tir=null;a.etat="retour";a.t=t;a.arme=false;a.col=0
+# un anneau part seul : z = {f: ou aller, v: vitesse, fin: a l'arrivee, ech: taille}
+func tire(i:int,z:Dictionary)->void:
+	var a:=d[i];a.tir=z
+	if a.etat=="bras":a.etat="part";a.att=0
+	elif a.etat=="part":a.att=0
+	else:a.etat="tir";a.t=0
 func trace_debut()->void:
 	guide=false;fg=null;touches.clear();tc={"P":PackedVector3Array(),"A":PackedFloat32Array(),"S":0.0,"L":0.0,"t":0.0,"fin":false,"n":10,"tours":0,"V":23.0,"Lt":0.0,"m":Vector3.ZERO}
 	for a in d:
-		a.rg=(4-a.k)*2+(1 if a.c=="L" else 0);a.att=.016*(a.k if a.c=="R" else a.k+5);a.m=0
+		a.tir=null;a.rg=(4-a.k)*2+(1 if a.c=="L" else 0);a.att=.016*(a.k if a.c=="R" else a.k+5);a.m=0
 		if a.etat=="bras":a.etat="part"
 		else:a.etat="trace";a.o=a.x
 func trace_point(x:Vector3)->void:
@@ -122,7 +128,7 @@ func _sur(s:float)->Array:
 func figure(n:String,o:={})->void:
 	if(guide and n!="onde")or(fg!=null and fg.n=="dragon"):return
 	tc=null;fg={"n":n,"t":0.0,"T":1.0};fg.merge(o,true)
-	for a in d:a.etat="orbe";a.t=0
+	for a in d:a.tir=null;a.etat="orbe";a.t=0
 func fin_figure()->void:
 	if fg==null:return
 	fg=null
@@ -143,6 +149,15 @@ func _figure(a:A)->Transform3D:
 			else:var u:=minf(1,(t-im_)/.42);var r:float=1.1+(fg.R-1.1)*(1-(1-u)*(1-u));x+=Vector3(cos(g*.5+i*.31)*r,.35+.25*sin(u*PI),sin(g*.5+i*.31)*r)
 		"bouclier":
 			var e:=i<6;var g:=(i/6.0 if e else(i-6)/4.0)*TAU+t*(8.5 if e else -12.0);var r:=(.60 if e else .27)*minf(1,.35+t*6);var dx:=cos(g)*r;x+=Vector3(S*.82+K*dx,1.22+sin(g)*r,K*.82-S*dx);ax=Vector3(S,0,K)
+		"fouet":
+			# la chaine balaie : chaque anneau suit le precedent avec un peu de retard, comme une vraie laniere
+			var te:=maxf(0,t-i*.017);var an:float=fg.an.call(te);var ex:float=fg.ext.call(te);var l:=(.42+i*.47)*ex;var o:Vector3=p.os("wrist.R");var g:=t*16+i*.9;x=P+Vector3(sin(y+an)*l,1.18+sin(t*11-i*.75)*.10*ex+i*.012,cos(y+an)*l);x+=Vector3(0,cos(g)*.035,0);x=o.lerp(x,minf(1,ex*(.35+i*.16)));ax=Vector3(sin(y+an),0,cos(y+an))
+		"etau":
+			var C:Vector3=fg.c.call();var s:float=fg.get("serre",0.0);var g:=i*2.513+t*(13+s*14)*(1.0 if i%2 else -1.0);var r:=(.60-.20*s)+maxf(0,.35-t)*1.4;x=C+Vector3(cos(g)*r,.18+i*.165,sin(g)*r);ax=Vector3(sin(t*5+i)*.35,1,cos(t*5+i)*.35).normalized()
+		"tornade":
+			var C:Vector3=fg.c.call();var h:=i/9.0;var g:=i*2.2+t*(12.5-h*4.5);var r:float=(.55+h*h*1.9)*float(fg.get("amp",1.0));x=C+Vector3(cos(g)*r,.25+h*4.3*float(fg.get("amp",1.0))+sin(t*4+i)*.12,sin(g)*r);ax=Vector3(cos(g)*.35,1,sin(g)*.35).normalized()
+		"monte":
+			var u:=clampf(t/float(fg.im),0,1);var e:=u*u*(3-2*u);var g:=i/10.0*TAU+t*(6+7*e);var r:=.75+1.5*e;x+=Vector3(cos(g)*r,1.0+(i%5)*.16*(1-e)+float(fg.haut)*e*e,sin(g)*r)
 		"comete":var g:=i*2.51+t*19;var r:=.34+.05*(i%3);x+=Vector3(cos(g)*r,.15+i*.17,sin(g)*r)
 		"pieds":var g:=i/10.0*TAU+t*20;var r:=.30+t*.9;x=fg.p+Vector3(cos(g)*r,.02,sin(g)*r)
 		_:
@@ -186,7 +201,8 @@ func pose(dt:float,cible:Vector3)->void:
 				if dt>0:a.v=(a.x-x0)/dt
 				if u>=1:
 					a.v=a.tg*17;a.t=0;a.ro=0
-					if tc!=null:a.etat="trace";a.m=0;a.o=a.x
+					if a.tir!=null:a.etat="tir"
+					elif tc!=null:a.etat="trace";a.m=0;a.o=a.x
 					elif guide:a.etat="vol"
 					else:_rentre(a)
 					depart.emit(a)
@@ -212,6 +228,15 @@ func pose(dt:float,cible:Vector3)->void:
 					var r:Dictionary=mur.call(x0,a.x)
 					if r.size():a.x=r.p+r.n*.08;a.v=a.v.bounce(r.n)*.6;sur_mur.emit(a.x,a)
 				touche.emit(a,x0,a.x);_vol(a,dt);prec=a
+			"tir":
+				a.t+=dt
+				if a.tir==null:_rentre(a)
+				else:
+					var z:Dictionary=a.tir;var but:Vector3=z.f.call();var u:=but-a.x;var l:=u.length();a.v=a.v.lerp(u/maxf(l,.01)*float(z.v),1-exp(-dt*(9+a.t*90)));var pas:=a.v.length()*dt
+					if l<pas+.22 or a.t>float(z.get("T",1.1)):
+						if l<pas+1.2:a.x=but
+						a.v=a.v*-.22+Vector3(randf_range(-4,4),randf_range(3,6),randf_range(-4,4));_rentre(a,-.07);z.fin.call(a,a.x)
+					else:a.x+=a.v*dt;_vol(a,dt)
 			"orbe":
 				a.t+=dt
 				if fg==null:_rentre(a)
@@ -228,6 +253,8 @@ func pose(dt:float,cible:Vector3)->void:
 	var m:=Vector3.ZERO;var nb:=0
 	for a in d:
 		var bz:=a.etat=="bras";var bo:=a.etat=="boite";var ta:float=fg.D.ec(a.i,AnnPose.R[a.i]) if dg_ and a.etat=="orbe" else KA*(1.0 if bo or ev or bz or a.etat=="part" else 1+.5*minf(1,a.s/.1) if a.etat=="sort" else 1+.5*minf(1,a.s/.13) if a.etat=="retour" and a.col==2 else 1.42 if a.etat=="retour" and a.col==1 else 1.62 if a.etat=="trace" else 1.36)
+		if a.etat=="orbe" and fg!=null and fg.has("ech"):ta=KA*float(fg.ech)
+		elif a.etat=="tir" and a.tir!=null:ta=KA*float(a.tir.get("ech",1.6))
 		if a.tl<0:a.tl=ta
 		a.tl+=(ta-a.tl)*(1-exp(-dt*(60 if bz else 90 if a.etat=="sort" or a.col==2 else 12)));var W_:=Transform3D(Basis(a.q).scaled(Vector3.ONE*a.tl*(1+a.flash*.03+(a.ee*.36 if bz else 0.0))),a.x);var K_:=Color(a.i,AnnPose.R[a.i],maxf(a.flash*.8,a.ee) if bz else 0.0 if bo else clampf((fg.t-.35-a.i*float(fg.pas))*.5,0,.5) if ev else .55,0);mm.set_instance_transform(a.i,W_);mm.set_instance_custom_data(a.i,K_);mo.set_instance_transform(a.i,W_);mo.set_instance_custom_data(a.i,K_)
 		if not bz and not bo:m+=a.x;nb+=1

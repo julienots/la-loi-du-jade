@@ -4,7 +4,7 @@ var J;var voile:=0.0;var vt:="Val-Cendre s’éveille";var opa:=1.0;var msg:="";
 const OR:=Color(1,.80,.46);const IV:=Color(.953,.914,.847);const RG:=Color(.88,.22,.17);const NU:=Color(.047,.039,.043)
 func _init()->void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE;F=load("res://ui/texte.woff2");FT=load("res://ui/titre.woff2");var v:=FontVariation.new();v.base_font=load("res://ui/lettre.ttf");v.variation_opentype={"wght":500};FL=v;plan=load("res://ui/plan.webp");pap=load("res://tex/papier.png")
-	for n in["frappe","guide","saut","esquive","onde","parade","agir","trait","dragon"]:ic[n]=load("res://ui/i_%s.svg"%n)
+	for n in["frappe","guide","saut","esquive","onde","parade","agir","trait","dragon","fouet","rafale","etau","tornade","meteores","violet"]:ic[n]=load("res://ui/i_%s.svg"%n)
 	var g:=Gradient.new();g.set_color(0,Color(1,1,1,0));g.set_color(1,Color(1,1,1,1));for i in range(1,8):var q:=i/8.0;g.add_point(q,Color(1,1,1,(1-pow(1-.375*q*q,.4545))/.1925))
 	var t:=GradientTexture2D.new();t.gradient=g;t.fill=GradientTexture2D.FILL_RADIAL;t.fill_from=Vector2(.5,.5);t.fill_to=Vector2(1.2071,.5);t.width=128;t.height=128;vig=t
 	# passe plein ecran : flou de vitesse et couleurs qui se decalent, seulement quand il y en a
@@ -42,7 +42,7 @@ func _boutons()->void:
 	if not J.cine and mode=="jeu" and J.libre:
 		B.append({"n":"frappe","c":o,"r":66*u})
 		var L:=[["saut",-172.0,148.0,48],["esquive",-133.0,150.0,46],["parade",-94.0,150.0,46]]
-		if H.arme_:L.append_array([["guide",-160.0,262.0,50],["trait",-130.0,266.0,50],["onde",-100.0,262.0,46]])
+		if H.arme_:L.append_array([["guide",-160.0,262.0,50],["trait",-130.0,266.0,50],["onde",-99.0,264.0,50],["violet",-116.0,376.0,46]])
 		if J.act!=null or J.a_finir!=null:L.append(["agir",-187.0,268.0,48])
 		if H.rage>=100 and H.arme_ and not J.calme:L.append(["dragon",-145.0,374.0,52])
 		for q in L:B.append({"n":q[0],"c":o+Vector2.from_angle(deg_to_rad(q[1]))*q[2]*u,"r":q[3]*u})
@@ -78,7 +78,11 @@ func _jeu(u:float,s:Vector2,c:Vector2)->void:
 		if a>.01:for i in 10:
 			var f:=1.0 if J.dragon.on else clampf(H.rage/10-i,0,1);var p:=Vector2(x+(9+i*22)*u,86*u);draw_arc(p,7*u,0,TAU,24,Color(.04,.03,.03,.7*a),3.4*u,true);draw_arc(p,7*u,0,TAU,24,Color(IV,.28*a),2.2*u,true);var b:=.5+.5*sin(J.t*7-i*.7) if pl else 0.0
 			if f>0:draw_arc(p,7*u,-PI/2,-PI/2+TAU*f,24,Color(1,.63+.3*b,.19+.55*b,a),3.2*u,true)
-		if H.rage>=100 and not tact:txt("R  Dragon",Vector2(x+236*u,92*u),int(19*u),OR)
+		# les deux violets : leur propre reserve
+		if H.vi.vu>.02:
+			var av:float=maxf(vis,.55)*H.vi.vu;var fv:float=H.vi.jauge/100.0
+			for i in 2:var p:=Vector2(x+(262+i*17)*u,86*u);draw_arc(p,11*u,0,TAU,30,Color(.04,.03,.05,.7*av),4.2*u,true);draw_arc(p,11*u,0,TAU,30,Color(IV,.22*av),2.4*u,true);if fv>0:draw_arc(p,11*u,-PI/2,-PI/2+TAU*fv,30,Color(.70,.42,1.0,av*(1.0 if fv>=.55 else .55)),3.6*u,true)
+		if H.rage>=100 and not tact:txt("R  Dragon",Vector2(x+306*u,92*u),int(19*u),OR)
 	if J.reg.get("mesure",false):
 		txt("%d img/s"%roundi(J.img),Vector2(x,130*u),int(22*u),Color(.55,.95,.6) if J.img>=54 else Color(1,.8,.4) if J.img>=40 else Color(1,.45,.35));txt("pire %d ms   carte %.1f   calcul %.1f   finesse %d %%   palier %d"%[roundi(J.pire),J.mg,J.mc,roundi(get_viewport().scaling_3d_scale*100),J.niveau],Vector2(x,154*u),int(17*u),Color(1,1,1,.85))
 	var pz:=Vector2(s.x-50*u,50*u);draw_circle(pz,25*u,Color(.05,.04,.045,.42),true,-1,true);for k in[-1,1]:draw_rect(Rect2(pz.x+k*6*u-2.2*u,pz.y-9*u,4.4*u,18*u),Color(IV,.85))
@@ -99,6 +103,7 @@ func _jeu(u:float,s:Vector2,c:Vector2)->void:
 	if serie>2:var k:=1+maxf(0,tserie-2.35)*1.2;txt("%d"%serie,Vector2(s.x-420*u,s.y*.30),int(62*u*k),Color(OR,minf(1,tserie*1.5)),FT,HORIZONTAL_ALIGNMENT_RIGHT,200*u);txt("coups",Vector2(s.x-420*u,s.y*.30+26*u),int(19*u),Color(IV,minf(1,tserie*1.5)*.8),F,HORIZONTAL_ALIGNMENT_RIGHT,200*u)
 	if tb>0:var L:=520*u;txt(boss_n,Vector2(0,54*u),int(23*u),Color(IV,tb),FT,HORIZONTAL_ALIGNMENT_CENTER,s.x);_jauge(c.x-L/2,68*u,L,8*u,vb,RG,tb)
 	if to_>0 and tb<=0 and J.trait_=="":txt(obj,Vector2(0,50*u),int(23*u),Color(IV,to_*.95),F,HORIZONTAL_ALIGNMENT_CENTER,s.x)
+	if J.rk>.01:_roue(u,c)
 	_trait(u);if tact and J.trait_!="pret" and J.trait_!="dessin":_tactile(u)
 func _marques(u:float)->void:
 	var H=J.H;var s:=size;if J.trait_!="":return
@@ -158,8 +163,21 @@ func _aide(u:float,s:Vector2)->void:
 func _tactile(u:float)->void:
 	var H=J.H;var pa:=1.0 if posee<6 else maxf(.42,1-(posee-6)*.6)
 	for b in J.cmd.boutons:
-		var on:bool=J.cmd.tient(b.n);var ok:bool=not((b.n=="onde" and H.en<28)or(b.n=="trait" and H.en<16)or(b.n=="guide" and H.en<8));var ur:bool=b.n in["agir","dragon"];var a:=(1.0 if ok else .38)*(1.0 if ur else pa);var pu:=.5+.5*sin(J.t*6) if ur else 0.0;draw_circle(b.c,b.r,Color(.06,.045,.05,(.55 if on else .34)*a),true,-1,true);draw_arc(b.c,b.r,0,TAU,56,Color(OR,(.95 if on or ur else .42)*a),(2.6 if on else 1.6+pu*2)*u,true);var r:float=b.r*(.50 if on else .56);draw_texture_rect(ic[b.n],Rect2(b.c-Vector2(r,r+b.r*.10),Vector2(r,r)*2),false,Color(OR if on or ur else IV,(.98 if on else .88)*a));txt(b.n.capitalize() if b.n!="guide" and b.n!="trait" and b.n!="frappe" and b.n!="parade" else {"guide":"Doigt","trait":"Tracé","frappe":"Frapper","parade":"Garde"}[b.n],b.c+Vector2(-b.r,b.r*.72),int(13.5*u),Color(IV,.72*a),F,HORIZONTAL_ALIGNMENT_CENTER,b.r*2)
+		var on:bool=J.cmd.tient(b.n);var ok:bool=not((b.n=="onde" and H.en<H.po.cout())or(b.n=="violet" and H.vi.jauge<55)or(b.n=="trait" and H.en<16)or(b.n=="guide" and H.en<8));var ur:bool=b.n in["agir","dragon"];var a:=(1.0 if ok else .38)*(1.0 if ur else pa);var pu:=.5+.5*sin(J.t*6) if ur else 0.0;draw_circle(b.c,b.r,Color(.06,.045,.05,(.55 if on else .34)*a),true,-1,true);draw_arc(b.c,b.r,0,TAU,56,Color(OR,(.95 if on or ur else .42)*a),(2.6 if on else 1.6+pu*2)*u,true);var r:float=b.r*(.50 if on else .56);var im:Texture2D=ic[H.po.q().n] if b.n=="onde" else ic[b.n];draw_texture_rect(im,Rect2(b.c-Vector2(r,r+b.r*.10),Vector2(r,r)*2),false,Color(OR if on or ur else IV,(.98 if on else .88)*a));if b.n=="violet":draw_arc(b.c,b.r,-PI/2,-PI/2+TAU*H.vi.jauge/100.0,56,Color(.66,.36,1.0,.95*a),3.2*u,true)
+		txt(H.po.q().t if b.n=="onde" else b.n.capitalize() if b.n!="guide" and b.n!="trait" and b.n!="frappe" and b.n!="parade" else {"guide":"Doigt","trait":"Tracé","frappe":"Frapper","parade":"Garde"}[b.n],b.c+Vector2(-b.r,b.r*.72),int(13.5*u),Color(IV,.72*a),F,HORIZONTAL_ALIGNMENT_CENTER,b.r*2)
 	var m:=size.y*.115;var g:bool=J.cmd.gid>=0;var o:Vector2=J.cmd.g0 if g else Vector2(170*u,size.y-170*u);draw_circle(o,m,Color(.05,.04,.045,(.26 if g else .14)*pa),true,-1,true);draw_arc(o,m,0,TAU,56,Color(IV,(.40 if g else .22)*pa),1.6*u,true);draw_circle(o+J.cmd.gv*m,m*.40,Color(OR if J.cmd.sprint else IV,(.55 if g else .25)*pa),true,-1,true)
+# la roue : six parts autour du centre, celle qu'on vise s'avance
+func _roue(u:float,c:Vector2)->void:
+	var k:float=smoothstep(0,1,J.rk);var n:=Pouvoirs.L.size();var R1:=96*u;var R2:=(214+18*(1-k))*u;var H=J.H;draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.015,.02,.38*k));var o:=c-Vector2(0,14*u)
+	for i in n:
+		var q:Dictionary=Pouvoirs.L[i];var s_:bool=i==J.rsel;var m:=-PI/2+i*TAU/n;var g:=TAU/n*.5-.028;var P:=PackedVector2Array();var e:=(12.0 if s_ else 0.0)*u;var ok:bool=H.en>=q.c
+		for j in 15:P.append(o+Vector2.from_angle(m-g+g*2*j/14.0)*(R2+e))
+		for j in 15:P.append(o+Vector2.from_angle(m+g-g*2*j/14.0)*(R1+e*.4))
+		var fo:=Color(.42,.09,.07,.80*k) if s_ else Color(.06,.045,.05,.66*k);var fp:=PackedColorArray([fo,fo,fo,fo])
+		for j in 14:draw_primitive(PackedVector2Array([P[j],P[j+1],P[28-j],P[29-j]]),fp,PackedVector2Array())
+		P.append(P[0]);draw_polyline(P,Color(OR,(.95 if s_ else .28)*k),(2.4 if s_ else 1.2)*u,true)
+		var p:=o+Vector2.from_angle(m)*(R1+R2+e*1.4)*.5;var r:=(34 if s_ else 29)*u;draw_texture_rect(ic[q.n],Rect2(p-Vector2(r,r),Vector2(r,r)*2),false,Color(OR if s_ else IV,(.98 if ok else .32)*k))
+	var z:Dictionary=Pouvoirs.L[J.rsel];txt(z.t,o+Vector2(-R1,8*u),int(30*u),Color(IV,k),FT,HORIZONTAL_ALIGNMENT_CENTER,R1*2);txt(z.d,Vector2(0,o.y+R2+48*u),int(21*u),Color(IV,.86*k),F,HORIZONTAL_ALIGNMENT_CENTER,size.x)
 func _trait(u:float)->void:
 	if J.trait_=="pret":
 		var c:=size*Vector2(.5,.46);var k:=fmod(J.tt*1.1,1.6);draw_arc(c,9*u,0,TAU,32,Color("ffd79a"),2*u,true);var Q:=PackedVector2Array();var m:=minf(1,k)
@@ -177,5 +195,5 @@ func _trait(u:float)->void:
 		for i in range(1,n):
 			var g:=minf(1,i/6.0)*minf(1,(n-i)/3.0+.35);var g0:=minf(1,(i-1)/6.0)*minf(1,(n-i+1)/3.0+.35);var w:float=q[0]*(.45+.55*g)*u*.5;var w0:float=q[0]*(.45+.55*g0)*u*.5;var c:=Color(q[1],q[1].a*J.tf_*minf(1,g+.15))
 			if P[i].distance_squared_to(P[i-1])<.2:continue
-			draw_colored_polygon(PackedVector2Array([P[i-1]+N[i-1]*w0,P[i]+N[i]*w,P[i]-N[i]*w,P[i-1]-N[i-1]*w0]),c)
+			draw_primitive(PackedVector2Array([P[i-1]+N[i-1]*w0,P[i]+N[i]*w,P[i]-N[i]*w,P[i-1]-N[i-1]*w0]),PackedColorArray([c,c,c,c]),PackedVector2Array())
 	if J.trait_=="dessin":draw_circle(P[-1],4.5*u,Color(1,.95,.86),true,-1,true);draw_arc(P[-1],19*u,-PI/2,-PI/2+TAU*(1-J.tL/maxf(.01,J.tmax)),40,Color(1,.745,.353,.8),2*u,true)

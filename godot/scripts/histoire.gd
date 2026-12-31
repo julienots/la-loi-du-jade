@@ -278,7 +278,7 @@ func auberge(pt:String)->void:
 		await J.scene(func():
 			P[2].cib=0;H.place(Vector3(X,0,-31.6),PI);J.plan([X+1.6,1.8,-30.9],[X+.4,1.3,-40],3.4,{"f":50});await J.dit("Broc","Vous êtes neuf ! Il est tout seul !",2.1);J.plan([X-2.2,1.3,-35.4],[X,1.45,-31.6],3.6,{"a2":[X-1.8,1.35,-34.6],"f":34});await J.dit(D,"Lequel de vous a parlé à ma femme en dernier ?",3.4);J.plan([X+6.2,1.5,-38.8],[X+3.4,1.4,-40.6],2.6,{"f":34});await J.dit(HM,"Broc… On fait quoi ?",1.7)
 		)
-		J.cy=PI;J.aide("[A|Onde] onde de choc");J.apres(6,func():J.aide());g.alerte=true;await combat(g,"Ils ont peur. Avance.");await J.dodo(1.2)
+		J.cy=PI;J.aide("[A|Pouvoir] onde de choc. Maintenu : la roue des six pouvoirs");J.apres(9,func():J.aide());g.alerte=true;await combat(g,"Ils ont peur. Avance.");await J.dodo(1.2)
 		await J.scene(func():
 			J.acteur("sbire",X+7.2,0,-46.8,0,"e_rend");H.place(Vector3(X+7.1,0,-44.6),PI);J.plan([X+5.2,1.5,-44.2],[X+7.2,.95,-46.6],6,{"f":38,"a2":[X+5.5,1.4,-44.4]});await J.dit(HM,"C’est Gao ! L’ordre venait de la forteresse ! On ne savait même pas son nom !",3.4);J.plan([X+6.5,1.2,-46.6],[X+7.1,1.5,-44.6],5,{"f":32});await J.dit(D,"Lan. Elle s’appelait Lan. Répète.",3);await J.dit(HM,"Lan… Lan. Pardon. Il en reste dehors, dans la cour…",3)
 		)

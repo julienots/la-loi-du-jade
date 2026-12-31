@@ -6,7 +6,7 @@ func dedans(J:Jeu,a:PackedStringArray)->void:
 func _ready():
 	var J:Jeu=load("res://jeu.tscn").instantiate();add_child(J);J.fixe=1
 	while not J.pret:await get_tree().process_frame
-	get_viewport().msaa_3d=Viewport.MSAA_2X;J.hud.voile=-1;J.titre_=false;J.en_jeu=true;J.hud.mode="jeu";J.menus.ferme();J.fige=true;get_viewport().scaling_3d_scale=1.0;var a:=OS.get_environment("POS").split(",");J.H.armer(true);await dedans(J,a);J.nc=0;J.cine=false;J.hud.visible=OS.has_environment("HUD")
+	get_viewport().msaa_3d=Viewport.MSAA_2X;J.hud.voile=-1;J.titre_=false;J.en_jeu=true;J.hud.mode="jeu";J.menus.ferme();J.fige=true;get_viewport().scaling_3d_scale=1.0;var a:=OS.get_environment("POS").split(",");J.H.armer(true);await dedans(J,a);J.nc=0;J.cine=false;J.hud.visible=OS.has_environment("HUD");J.sauve_.violet=not OS.has_environment("AIDE")
 	var E:=[];for q in OS.get_environment("SCN").split(";",false):var z:=q.split(":");E.append([float(z[0]),z[1],z[2]=="1"])
 	for k in 60:
 		J.V.tci=60.0+k*4;J.V.maj(2.0,J.H.pos())
@@ -19,6 +19,12 @@ func _ready():
 				var e:Array=E.pop_front()
 				if e[1]=="trace":tz=1
 				elif e[1]=="gang":J.groupe([["sbire",51.5,2.6,-1.6],["lame",52.4,4.2,-1.6],["sbire",51.6,5.6,-1.6]],{"vue":0})
+				elif e[1]=="neuf":neuf(J,a)
+				elif e[1][0]=="P":J.H.po.choisit(int(e[1].substr(1)));J.H.tO=.25
+				elif e[1][0]=="S":
+					var c:PackedFloat64Array=e[1].substr(1).split_floats(",");J.nettoie();J.H.armer(true);J.H.place(Vector3(c[0],J.C.terre(c[0],c[1]),c[1]),c[2]);J.cy=c[2]+c[3];J.cp=.12;J.raz=true;J.libre=true;J.cmd.auto=Vector2(sin(c[3]),cos(c[3]));var D:=Vector3(sin(c[2]),0,cos(c[2]))*c[4];J.H.vx=D.x;J.H.vz=D.z;J.H.sx=D.x;J.H.sz=D.z;J.H.vit=c[4]
+				elif e[1]=="saute":J.H.tS=.6
+				elif e[1]=="maj":J.cmd.maj_=true
 				elif e[1]=="avance":J.cmd.auto=Vector2(0,1) if e[2] else Vector2.ZERO
 				else:J.cmd._met(e[1],e[2])
 			if tz>0:
@@ -28,7 +34,7 @@ func _ready():
 				elif tz==71:J.cmd.trait_fin=true
 				tz+=1
 			J.H.pv=J.H.pvm;J.H.rage=100;J.nc=0;J.pas_(1/60.0);t+=1/60.0
-			if i%3==0 and(E.size() or randf()<.12):var q0:=Time.get_ticks_msec();await get_tree().process_frame;print("image ",Time.get_ticks_msec()-q0," ms")
+			if randf()<.10:var q0:=Time.get_ticks_msec();await get_tree().process_frame;print("image ",Time.get_ticks_msec()-q0," ms")
 		if z.size()>1:
 			var g:=z[1]
 			if g[0]=="#":
@@ -51,3 +57,7 @@ func _ready():
 		for k in 2:await get_tree().process_frame
 		await RenderingServer.frame_post_draw;get_viewport().get_texture().get_image().save_png(OS.get_environment("SORTIE")+"/v%d.png"%i);i+=1
 	get_tree().quit()
+func neuf(J:Jeu,a:PackedStringArray)->void:
+	J.nettoie();J.rl=1.0;J.H.en=J.H.enm;J.H.vi.jauge=100;J.H.place(Vector3(float(a[0]),J.H.pos().y,float(a[1])),float(a[2]));J.cy=float(a[2]);J.cp=.10;J.raz=true;J.cine=false;J.libre=true;var X:Vector3=J.H.pos();var f:=Vector3(sin(J.cy),0,cos(J.cy));var g:=Vector3(-f.z,0,f.x);var G:=[]
+	for w in [[4.5,-.8,"sbire"],[5.6,1.0,"lame"],[6.4,-1.6,"sbire"],[7.4,.4,"sbire"]]:var o:Vector3=X+f*w[0]+g*w[1];G.append([w[2],o.x,o.z,J.cy+PI])
+	J.groupe(G,{"vue":0})
