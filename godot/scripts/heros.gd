@@ -59,7 +59,7 @@ func choisit()->String:
 	vus.append(n)
 	if vus.size()>4:vus.pop_front()
 	return n
-func contacte(e)->void:p.contact=null if e==null else {"t":0.0,"im":imp,"os":tou,"cible":func():return e.p.os("spine03" if tou[0]=="f" else "spine01",Vector3(0,.04,.1))}
+func contacte(e)->void:p.contact=null if e==null else {"t":0.0,"im":imp,"os":tou,"cible":func():return e.p.os("spine03" if tou[0]=="f" else "spine01",Vector3(0,.04,.1)) if is_instance_valid(e) and is_instance_valid(e.p) else null}
 func coup()->void:
 	combo=combo%4+1 if dernier<.75 else 1;cib=J.vise_proche(dirv(),pos(),3.8);var n:=choisit();var c:Dictionary=Base.clips[n];porte=false;va("coup",n,.13,{"force":true,"vit":1.12});tou=c.touche;imp=c.impact/1.12;por=c.portee;contacte(cib);J.son("geste",pos(),.5,randf_range(.95,1.1))
 func lourd()->void:cib=J.vise_proche(dirv(),pos(),6);porte=false;va("lourd","lourd",.22,{"force":true,"vit":1.05});var c:Dictionary=Base.clips.lourd;imp=c.impact/1.05;por=c.portee;tou=c.touche;contacte(cib);a.figure("poing",{"im":imp,"T":imp+.24,"os":"foot.L"});J.son("geste",pos(),.6,.7);combo=0

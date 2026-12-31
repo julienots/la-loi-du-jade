@@ -30,7 +30,9 @@ func titre()->void:
 		ferme();J.commence(true)
 	,27)
 	(a if a!=null else b).grab_focus()
-	but(n,"Réglages",func():_reglages(),27);lab(v,"Casque conseillé, le jeu parle. Violence sans gore.",17,Color(IV,.5))
+	but(n,"Réglages",func():_reglages(),27)
+	# depart a l'auberge, violets en main : la sauvegarde avance, elle ne recule jamais
+	var w:=but(v,"Partir avec les anneaux violets",func():ferme();J.commence(false,2),22);w.size_flags_horizontal=SIZE_SHRINK_BEGIN;w.add_theme_color_override("font_color",Color(.80,.66,1.0));lab(v,"Casque conseillé, le jeu parle. Violence sans gore.",17,Color(IV,.5))
 func _reglages()->void:
 	_voile(.72);var v:=VBoxContainer.new();add_child(v);v.set_anchors_and_offsets_preset(PRESET_CENTER);v.grow_horizontal=GROW_DIRECTION_BOTH;v.grow_vertical=GROW_DIRECTION_BOTH;v.custom_minimum_size.x=560*u;lab(v,"Réglages",40,IV,FT);_regl(v);but(v,"Retour",func():J.sauve();titre())
 func _curseur(p:Node,s:String,k:String,a:float,b:float,pa:float,f:Callable)->void:

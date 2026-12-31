@@ -283,7 +283,9 @@ func _contact(dt:float)->void:
 	if contact.t>contact.im+.13:contact=null;return
 	var u:float=maxf(0,1-(contact.im-contact.t)/.10) if contact.t<contact.im else maxf(0,1-(contact.t-contact.im)/.13);var w:=u*u*(3-2*u)
 	if w<.01:return
-	var m:bool=contact.os[0]=="f";var s:String=contact.os.right(1);var c:Vector3=contact.cible.call();var d:=sq.global_transform.affine_inverse()*c-sq.get_bone_global_pose(I[("foot." if m else "wrist.")+s]).origin;var l:=d.length()
+	var m:bool=contact.os[0]=="f";var s:String=contact.os.right(1);var c=contact.cible.call()
+	if c==null:contact=null;return
+	var d:Vector3=sq.global_transform.affine_inverse()*c-sq.get_bone_global_pose(I[("foot." if m else "wrist.")+s]).origin;var l:=d.length()
 	if l<.75:_jambe(JB[0 if s=="L" else 1] if m else BR[s],d/maxf(l,1e-4)*w*minf(.36,maxf(0,l-(.10 if m else .12))),false)
 # ---- pans de la ceinture : chaines simulees, repoussees par les jambes
 var pan_n:=0;var pK:=5;var pr:PackedVector3Array;var px_:PackedVector3Array;var pv:PackedVector3Array;var pinit:=false

@@ -3,7 +3,10 @@ class_name Danseuse extends RefCounted
 var id:=9999;var ta:=-9.0;var J;var type:="lan";var t:={"nom":true,"boss":true,"lourd":true,"ech":1.0,"cad":[1,2]};var boss:=true;var nom:="Lan";var pv:=1.0;var pvm:=1.0;var cour:=9.0;var etat:="garde";var te:=0.0;var vivant:=true;var fini:=false;var compte:=true;var vu:=0.0;var alarme:=0.0;var inv:=0.0;var phase:=0;var n:=0;var but:=0;var cote:=1.0;var te2:=1.6;var dern:=-9.0;var gr:Dictionary;var p:Corps;var gl:={};var tr:=0;var porte:=false
 func _init(j,x:float,z:float,ry:float)->void:
 	J=j;p=Corps.new("lan");p.position=Vector3(x,J.C.sol(x,z,99),z);p.rotation.y=ry;p.nom_="lan";p.solf=(func(a,b,c):return J.C.sol(a,b,c,.34));p.joue("garde",0);J.add_child(p);gr={"m":[self],"alerte":false,"vue":0.0,"chef":null};J.groupes.append(gr);J.E.append(self)
-func pos()->Vector3:return p.position
+var der:=Vector3.ZERO
+func pos()->Vector3:
+	if is_instance_valid(p) and not p.is_queued_for_deletion():der=p.position
+	return der
 func effraie(_q)->void:pass
 # elle danse : aucun anneau ne la saisit, elle glisse a cote
 var prise:=Callable();var kt:=0.0;var vx:=0.0;var vz:=0.0

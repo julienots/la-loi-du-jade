@@ -565,11 +565,11 @@ func sauve()->void:
 	f.store_string(JSON.stringify({"reg":reg,"s":sauve_}));f.close();DirAccess.rename_absolute(FICH+".tmp",FICH)
 func titre()->void:
 	en_jeu=false;titre_=true;run+=1;nettoie();lieu("");cine=true;calme=true;nc=0;nv=.8;heure("soir");H.armer(true);var x:=-52.0;var z:=150.0;var y:=C.sol(x,z,99);H.a.tout_bras();H.place(Vector3(x,y,z),1.62);H.etat="cine";H.p.tient("");H.p.joue("repos",0);hud.mode="titre";hud.boss_n="";plan([x+2.2,y+1.32,z+2.5],[x-.54,y+1.35,z+.6],60,{"a2":[x+2.7,y+1.5,z+2.1],"f":36.0});if menus!=null:menus.titre()
-func commence(neuf:bool)->void:
+func commence(neuf:bool,e:=-1)->void:
 	S.bref("clic",.6);titre_=false;en_jeu=true;calme=false;hud.mode="jeu"
 	if neuf:sauve_={"etape":0,"fronts":{},"pages":[],"echos":0,"am":{"vie":0,"energie":0,"guide":0,"onde":0,"bond":0},"fin":null,"forme":0,"dbt":1}
 	existe=true;H.rage=0;ameliore();sauve();if not cmd.tactile and OS.get_name()!="Android":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-	hist.lance(sauve_.etape)
+	hist.lance(e if e>=0 else int(sauve_.etape))
 func met_pause(v:bool)->void:
 	if not en_jeu or(pause_choix and v):return
 	pause=v;S.bref("clic",.5);if v:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;menus.pause()

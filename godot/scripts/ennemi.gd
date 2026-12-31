@@ -6,7 +6,10 @@ var J:Jeu;var type:String;var t:Dictionary;var p:CorpsE;var pv:float;var pvm:flo
 static var nid:=0
 func _init(j:Jeu,ty:String,x:float,z:float,ry:float,g:Dictionary,y0:=INF,nm:="")->void:
 	J=j;type=ty;t=TYPES[ty];pv=t.pv;pvm=pv;cour=t.cour;gr=g;nid+=1;id=nid;cote=1.0 if randf()<.5 else -1.0;te2=randf_range(t.cad[0],t.cad[1]);boss=t.get("boss",false);nom=nm;p=CorpsE.new(t.get("mod",ty),t.ech);J.add_child(p);p.position=Vector3(x,J.C.sol(x,z,(J.C.terre(x,z) if y0==INF else y0)+.5),z);p.rotation.y=ry;rep=["e_repos","e_repos2","e_repos3"].pick_random();gar=["e_garde","e_garde2"].pick_random();p.joue(rep,0);p.ap.seek(randf()*2,true);g.m.append(self);if ty=="chef":g.chef=self
-func pos()->Vector3:return p.position
+# son corps peut etre libere alors qu'un coup, un anneau ou un pouvoir le vise encore
+var der:=Vector3.ZERO
+func la_()->bool:return is_instance_valid(p) and not p.is_queued_for_deletion()
+func pos()->Vector3:return p.position if la_() else der
 func va(e:String,geste:String,fondu:=.18,force:=false,vit:=1.0)->void:etat=e;te=0;p.joue(geste,fondu,force,vit)
 func effraie(q:float)->void:
 	if not vivant or boss:return
@@ -176,4 +179,6 @@ func maj(dt:float)->void:
 		var q:=pos()
 		if absf(q.y-J.C.terre(q.x,q.z))<.3:p.pente=Vector3(J.C.terre(q.x-.7,q.z)-J.C.terre(q.x+.7,q.z),1.4,J.C.terre(q.x,q.z-.7)-J.C.terre(q.x,q.z+.7)).normalized()
 	p.regard.x=clampf(angle_difference(p.rotation.y,cap),-.7,.7) if etat in["approche","vise","peur"]else 0.0;p.maj(dt,d,J.C)
-func retire()->void:p.queue_free()
+func retire()->void:
+	if la_():der=p.position;p.queue_free()
+	vivant=false;etat="parti"

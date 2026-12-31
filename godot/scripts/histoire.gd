@@ -252,11 +252,11 @@ func boite(A)->void:
 # ---------- 2. l'auberge du Relais
 func dedans(x:float,z:float)->void:J.nettoie();J.lieu("auberge");H.place(Vector3(x,0,z),PI);cap(PI,.08)
 func auberge(pt:String)->void:
-	var X:=1000.0;var A=J.lieux.auberge;H.armer(true);var P:Array=A.portes;for i in 4:P[i].cib=0;P[i].sens=1;P[i].o=0
+	var X:=1000.0;var A=J.lieux.auberge;J.calme=false;H.armer(true);var P:Array=A.portes;for i in 4:P[i].cib=0;P[i].sens=1;P[i].o=0
 	P[0].sens=-1
 	if pt=="":
 		await noir(func():dehors(26,6,1.7,"nuit"));J.titre_lieu("L’auberge du Relais","Ils ne savent pas encore");J.objectif("Va à l’auberge du Relais",105.4,T(105.4,-32),-32);var dire:=func():
-			await J.dodo(1.2);await J.radio([[K,"Suivez les lanternes, après le marché. C’est la grande maison rouge."],[D,"Tu devrais dormir, petit."],[K,"Vous aussi."]]);J.aide("[Espace|Saut] en l’air : second bond. Maintenu contre un mur : tu grimpes. En chute : tu planes.");await J.dodo(6);if J.act==null:J.aide()
+			await J.dodo(4.2);J.aide("[V|Violet] bref : tout aspirer. Maintenu : le rayon");await J.dodo(7.5);J.aide() if J.act==null else null;await J.radio([[K,"Suivez les lanternes, après le marché. C’est la grande maison rouge."],[D,"Tu devrais dormir, petit."],[K,"Vous aussi."]]);J.aide("[Espace|Saut] en l’air : second bond. Maintenu contre un mur : tu grimpes. En chute : tu planes.");await J.dodo(6);if J.act==null:J.aide()
 		dire.call();await agir(105.4,T(105.4,-32),-32,"Entrer",3.4);point="hall"
 	if pt==""or pt=="hall":
 		await noir(func():
