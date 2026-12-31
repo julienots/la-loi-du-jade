@@ -2,7 +2,6 @@
 import numpy as np,json
 D='/home/user/jade-godot/mesh/';j=json.load(open(D+'gestes.json'));n=len(j['os']);b=np.fromfile(D+'gestes.bin','<i2');L=[];o=0
 for k,c in j['clips'].items():
-    if k.startswith('e_') and k not in('e_touche1','e_touche2','e_mort'):continue
     f=int(c['f']);q=b[int(c['o']):int(c['o'])+f*n*4].reshape(f,n,4).astype('f4')/32767
     s=np.sign((q[1:]*q[:-1]).sum(-1));s[s==0]=1;q[1:]*=np.cumprod(s,0)[...,None];c['r']=o;o+=q.nbytes;L.append(q.tobytes())
 open(D+'gestes_f.bin','wb').write(b''.join(L));json.dump(j,open(D+'gestes.json','w'),separators=(',',':'))

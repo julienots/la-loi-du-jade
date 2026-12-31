@@ -2,7 +2,7 @@
 class_name Collisions
 class Prisme:
 	var e:PackedVector3Array;var p:PackedVector2Array;var y0:float;var y1:float;var a:float;var b:float;var c:float;var d:float
-	var fin:=false;var toit:=0;var o:=Vector2.ZERO;var n:=Vector2.ZERO;var T:=1.0;var H:=0.0;var cr:=0.0;var ep:=0.0;var yt:=0.0
+	var off:=false;var fin:=false;var toit:=0;var o:=Vector2.ZERO;var n:=Vector2.ZERO;var T:=1.0;var H:=0.0;var cr:=0.0;var ep:=0.0;var yt:=0.0
 	func f(x:float,z:float)->float:
 		if toit==0:return y1
 		var q:float=(x-o.x)*n.x+(z-o.y)*n.y
@@ -36,6 +36,7 @@ func ajoute(P:PackedVector2Array,y0:float,y1:float)->Prisme:
 	return q
 func pres(x:float,z:float)->Array:return g.get(floori(x/TC)*4096+floori(z/TC),VIDE)
 func terre(x:float,z:float)->float:
+	if x>700:return 0.0
 	var u:=clampf(x+320,0,639.99);var v:=clampf(z+320,0,639.99);var i:=int(u);var j:=int(v);var a:=u-i;var b:=v-j;var k:=j*641+i
 	if a+b<1:return HM[k]*(1-a-b)+HM[k+1]*a+HM[k+641]*b
 	return HM[k+642]*(a+b-1)+HM[k+641]*(1-a)+HM[k+1]*(1-b)
@@ -45,11 +46,12 @@ func sol(x:float,z:float,y:float,marge:=.55)->float:
 	var h:=terre(x,z)
 	if h<-.92 and not lac(x,z):h=-.92
 	for o:Prisme in pres(x,z):
-		if o.y1<=h or(o.toit==0 and o.y1>y+marge)or not o.dedans(x,z):continue
+		if o.off or o.y1<=h or(o.toit==0 and o.y1>y+marge)or not o.dedans(x,z):continue
 		var t:=o.f(x,z)
 		if t>h and t<=y+marge:h=t
 	return h
 func pente(p:Vector3,av:Vector3)->Array:
+	if p.x>700:return [p,false]
 	p.x=clampf(p.x,-312,312);p.z=clampf(p.z,-312,312);var h:=terre(p.x,p.z)
 	if p.y>h+.9:return[p,false]
 	var m:=false;var G:=grad(p.x,p.z);var L:=G.length()
@@ -68,7 +70,7 @@ func pousse(p:Vector3,r:float,h:=1.7)->Array:
 		var m:=false;var vus:=[]
 		for i in range(floori((p.x-r)/TC),floori((p.x+r)/TC)+1):for j in range(floori((p.z-r)/TC),floori((p.z+r)/TC)+1):
 			for o:Prisme in g.get(i*4096+j,VIDE):
-				if p.x+r<o.a or p.x-r>o.c or p.z+r<o.b or p.z-r>o.d or p.y+h<o.y0 or p.y+.5>o.f(p.x,p.z)or vus.has(o):continue
+				if o.off or p.x+r<o.a or p.x-r>o.c or p.z+r<o.b or p.z-r>o.d or p.y+h<o.y0 or p.y+.5>o.f(p.x,p.z)or vus.has(o):continue
 				vus.append(o);var b:=-1e9;var n:=Vector3.ZERO
 				for e in o.e:
 					var s:=e.x*p.x+e.y*p.z-e.z
@@ -91,7 +93,7 @@ func rayon(a:Vector3,b:Vector3,ep:=0.0,cam:=false)->Dictionary:
 	var best:=1.0;var no:=Vector3.ZERO;var d:=b-a;var l:=Vector2(d.x,d.z).length();var N:=maxi(1,ceili(l/(TC*.45)));var vus:=[]
 	for k in N+1:
 		for o:Prisme in pres(a.x+d.x*k/N,a.z+d.z*k/N):
-			if(cam and o.fin)or vus.has(o):continue
+			if o.off or(cam and o.fin)or vus.has(o):continue
 			vus.append(o);var t0:=0.0;var t1:=1.0;var n:=Vector3.ZERO;var ok:=true
 			for q in o.e.size()+2:
 				var s:float;var v:float;var nn:Vector3

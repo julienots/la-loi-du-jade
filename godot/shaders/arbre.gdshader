@@ -11,7 +11,7 @@ void vertex(){
 }
 void fragment(){
 	vec3 c=ti;float ao=COLOR.a;
-	if(fe>0.5){vec4 q=texture(tf,UV);ALPHA=q.a*1.15;ALPHA_SCISSOR_THRESHOLD=0.42;ALPHA_HASH_SCALE=1.0;c*=q.rgb;c=max(mix(vec3(dot(c,vec3(0.3,0.6,0.1))),c,0.94),0.0)*2.0;}
+	if(fe>0.5){vec4 q=texture(tf,UV);ALPHA=q.a*1.15;ALPHA_SCISSOR_THRESHOLD=0.42;c*=q.rgb;c=max(mix(vec3(dot(c,vec3(0.3,0.6,0.1))),c,0.94),0.0)*2.0;}
 	else{ALPHA=1.0;ALPHA_SCISSOR_THRESHOLD=0.42;if(mt<15.5){c*=texture(tc,vec3(UV*0.7,floor(mt+0.5))).rgb/0.30;if(mt<4.0)c=mix(c,vec3(0.10,0.13,0.05),smoothstep(0.45,0.8,normalize(wn).y)*0.55);}if(!FRONT_FACING)NORMAL=-NORMAL;}
 	if(fe>0.5)NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.0)).xyz);
 	ALBEDO=c;ROUGHNESS=0.8;AO=ao*ao*0.6+ao*0.4;so=soleil_loin(wp,di);ta=ao;

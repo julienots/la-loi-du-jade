@@ -9,17 +9,20 @@ Moteur : Godot 4.8, rendu Mobile (Vulkan), code en GDScript. Appareil de référ
 - Calcul par image sous 6 ms sur l'appareil avec quinze ennemis actifs.
 - Duan, sa tenue et les dix anneaux restent ceux du modèle d'origine.
 
-## Fait dans l'essai 1
-- Vallée entière : relief, rivière, 29 types de bâtiments, forêts, herbe couchée par les pas, vent.
+## Fait dans la 3.0
+- Vallée entière : relief, rivière avec vrai reflet, bâtiments, forêts, herbe couchée par les pas, vent, cycle des lumières.
 - Duan : motion matching, pieds verrouillés, inclinaison, regard, deux sauts, escalade, plané.
-- Combat : enchaînements, coup lourd, exécution, esquive, parade, onde, anneaux guidés, trait au doigt.
-- Quatre groupes de Crocs Noirs (sbire, lame, colosse).
-- Compteur à l'écran et finesse d'image réglée en continu.
+- Anneaux d'origine, onde, parade, guidage au doigt, trait à l'écran, dragon, rage.
+- Combat : enchaînements, coup lourd, exécution, esquive ; sbires, lames, colosses, Gao.
+- Histoire complète avec dialogues, voix, coffre des anneaux, Lan, Mei, Kai et les choix.
+- Intérieurs : atelier, auberge, salle de Gao. Villageois, poules, canards, papillons, hirondelles.
+- Menus, sauvegarde, réglages, mesure de fluidité.
 
-## Reste à basculer depuis la version web
-- Histoire, dialogues et voix, coffre des anneaux, Lan, Mei, Kai, Gao.
-- Intérieurs (dojo, auberge, salle), dragon, rage, cycle des lumières, villageois, animaux.
-- Menus, sauvegarde, réglages.
+## État des mesures
+- Histoire jouée de bout en bout par un robot, plusieurs graines et les deux choix, sans erreur de script.
+- Calcul du jeu : environ 1 ms par image en moyenne sur la machine de développement, pas sur l'appareil.
+- Triangles : 515 000 à 723 000 par image selon la vue. L'objectif de 450 000 n'est pas atteint.
+- Images par seconde sur le Galaxy A26 : à mesurer (Réglages, « Mesure de fluidité »).
 
 ## Outils
 - `outils/robot.gd` : scénarios joués à pas fixe (marche, virages, combat, anneaux, foule, coût, hasard).

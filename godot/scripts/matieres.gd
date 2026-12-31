@@ -3,7 +3,7 @@ class_name Matieres
 static var M:={}
 static func t(n:String)->Texture2D:return load("res://tex/"+n+".png")
 # nom : shader, texture, relief, rugosite, metal, speculaire, grossit, devant, lisere, extras
-const L:={"peau":["peau","duan_peau","peau_n",.50,0.0,.42,0.0,0.0,.55],"veste":["brocart","brocart","brocart_n",.8,0.0,.4,0.0,.012,.55],"dragon":["decoupe","dragon","",.42,.40,.5,.002,.026,.2],"toile":["tissu","toile","toile_n",.88,0.0,.35,0.0,0.0,.5],"bord":["tissu","toile","toile_n",.85,0.0,.35,.0015,.018,.5],"ceinture":["tissu","toile","toile_n",.85,0.0,.35,.003,.028,.5],"metal":["lisse","","",.36,.55,.5,.002,.024,.1],"arme":["lisse","","",.30,.6,.5,0.0,0.0,.1],"cheveux":["lisse","","",.52,0.0,.35,0.0,.004,.25],"yeux":["decoupe","oeil","",.12,0.0,.5,0.0,0.0,0.0],"poils":["poils","poils","",.7,0.0,.2,0.0,.006,0.0]}
+const L:={"peau":["peau","duan_peau","peau_n",.50,0.0,.42,0.0,0.0,.55],"veste":["brocart","brocart","brocart_n",.8,0.0,.4,0.0,.012,.55],"dragon":["decoupe","dragon","",.42,.40,.5,.002,.026,.2],"toile":["tissu","toile","toile_n",.88,0.0,.35,0.0,0.0,.5],"bord":["tissu","toile","toile_n",.85,0.0,.35,.0015,.018,.5],"ceinture":["tissu","toile","toile_n",.85,0.0,.35,.003,.028,.5],"metal":["lisse","","",.36,.55,.5,.002,.024,.1],"arme":["lisse","","",.30,.6,.5,0.0,0.0,.1],"cheveux":["cheveux","","",.82,0.0,.10,0.0,.004,.10],"yeux":["decoupe","oeil","",.12,0.0,.5,0.0,0.0,0.0],"poils":["poils","poils","",.9,0.0,.06,0.0,.006,0.0]}
 static func de(k:String)->Material:
 	if M.has(k):return M[k]
 	var d:Array=L[k] if L.has(k)else["decoupe",k,"",.78,0.0,.35,0.0,.010,.35] if k.begins_with("atlas")else["lisse",k,"",.55,0.0,.4,0.0,0.0,.5];var m:=ShaderMaterial.new();m.shader=load("res://shaders/%s.gdshader"%d[0])
@@ -16,3 +16,9 @@ static func de(k:String)->Material:
 	if k=="veste":m.set_shader_parameter("teinte",Vector3(.86,.80,.82))
 	if k=="yeux":m.set_shader_parameter("teinte",Vector3(.62,.72,.78));m.set_shader_parameter("seuil",.5)
 	M[k]=m;return m
+
+const TE:=[null,Vector3(.50,.55,.72),Vector3(1,.80,.62),Vector3(.42,.42,.46),Vector3(.72,.86,.70),Vector3(1,.58,.54),Vector3(.80,.72,.95)]
+static func teint(k:String,te:int)->Material:
+	var n:=k+"_t%d"%te
+	if not M.has(n):M[n]=de(k).duplicate();M[n].set_shader_parameter("teinte",TE[te])
+	return M[n]

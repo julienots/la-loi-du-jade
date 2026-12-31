@@ -26,7 +26,7 @@ while d<900:
     q=map_coordinates(S,[yy+uz*d,xx+ux*d],order=1,cval=-99);S=np.maximum(S,q-tg*d/Z);d*=2
 # un point ne se met pas lui-meme a l'ombre
 S=map_coordinates(S,[yy+uz*2.2,xx+ux*2.2],order=1,cval=-99)-tg*2.2/Z
-S=gaussian_filter(np.maximum(S,-20),.7)[::1,::1].astype('<f2');open(D+"mesh/ombre.raw" if len(sys.argv)<4 else "/dev/null","wb").write(S.tobytes());print(sys.argv[1:],"tout",round(float((S>G+.5).mean()),2),"coeur",round(float((S>G+.5)[340:940,340:940].mean()),2))
+S=gaussian_filter(np.maximum(S,-20),.7)[::1,::1].astype('<f2');open(D+"mesh/ombre_"+sys.argv[3]+".raw","wb").write(S.tobytes());print(sys.argv[1:],"tout",round(float((S>G+.5).mean()),2),"coeur",round(float((S>G+.5)[340:940,340:940].mean()),2))
 Hr=h['riv'];C=np.zeros((160,160,3),'uint8')
 R=np.array([p[:2] for p in Hr],float)
 for j in range(160):

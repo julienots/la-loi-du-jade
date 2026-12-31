@@ -32,16 +32,27 @@ func _init(nm:="duan",e:=1.0)->void:
 	sq.set_bone_rest(bz,Transform3D(Basis.IDENTITY,os0(0)))
 	if pn:_pans_init(skin)
 	sq.reset_bone_poses()
+	poing=info.get("poing",[])
+	if poing.size():
+		for j in n:
+			var x:String=Base.os_[j]
+			if x.ends_with(".R")and(x.begins_with("clav")or x.begins_with("shou")or x.begins_with("upperarm")or x.begins_with("lowerarm")or x.begins_with("wrist")or x.begins_with("finger")or x.begins_with("meta")):brd.append(j)
 	for m in info.mailles:
-		var mi:=MeshInstance3D.new();mi.mesh=load("res://mesh/%s_%s.res"%[nm,m[0]]);mi.skin=skin;mi.name=m[0];sq.add_child(mi);mi.skeleton=NodePath("..");mi.material_override=Matieres.de(m[1]);mailles[m[0]]=mi;mi.lod_bias=4;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;mi.custom_aabb=AABB(Vector3(-1.6,-.6,-1.6),Vector3(3.2,3.2,3.2))
+		var mi:=MeshInstance3D.new();mi.mesh=load("res://mesh/%s_%s.res"%[nm,m[0]]);mi.skin=skin;mi.name=m[0];sq.add_child(mi);mi.skeleton=NodePath("..");mi.material_override=Matieres.de(m[1]);mailles[m[0]]=mi;if mi.mesh.get_blend_shape_count()>=5:vis.append(mi)
+		mi.lod_bias=2;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;mi.custom_aabb=AABB(Vector3(-1.6,-.6,-1.6),Vector3(3.2,3.2,3.2))
 	var om:=MeshInstance3D.new();om.mesh=load("res://mesh/%s_ombre.res"%nm);om.skin=skin;sq.add_child(om);om.skeleton=NodePath("..");om.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY;om.custom_aabb=AABB(Vector3(-1.6,-.6,-1.6),Vector3(3.2,3.2,3.2))
 	R.resize(n);Ia.resize(n);Ib.resize(n);It.resize(n);Ix.resize(n);Iv.resize(n)
 	for s in 2:ap[s]={"on":false,"x":Vector2.ZERO,"v":Vector2.ZERO,"h":0.0,"l":Vector2.ZERO,"p":0.0,"o":Vector2.ZERO,"up":0.0,"non":false,"w":0.0,"ly":0.0,"lyon":false,"fy":0.0,"T":.25,"haut":.03,"m":null,"t":Vector2.ZERO}
+# les mailles s'affinent dans les plans de cinema, ou l'objectif est a un metre
+func finesse(v:float)->void:for k in mailles:mailles[k].lod_bias=v
 func os0(j:int)->Vector3:return Vector3(H[j*3],H[j*3+1],H[j*3+2])
 func joue(nm:String,fondu:=.18,o:={})->Dictionary:
 	var c:Dictionary=Base.clips[nm]
 	if piste.c==c and not o.get("force",false):piste.vit=o.get("vit",1.0);return piste
-	piste={"c":c,"t":o.get("debut",0.0),"vit":o.get("vit",1.0),"mm":null,"boucle":c.has("v")or nm.begins_with("repos")or nm.begins_with("garde")or nm in["air","plane","genou","recoit","doigt","calme","parle"]};inertie(maxf(.02,fondu*.5));return piste
+	piste={"c":c,"t":o.get("debut",0.0),"vit":o.get("vit",1.0),"mm":null,"boucle":c.has("v")or boucle_de(nm)};inertie(maxf(.02,fondu*.5));return piste
+static func boucle_de(n:String)->bool:
+	for m in["repos","plane","genou","pleure","recoit","vise","peur","rend","parle","calme"]:if n.contains(m):return true
+	return n.ends_with("garde")or n.ends_with("garde2")or n.ends_with("doigt")or n.begins_with("air")
 func en_allure()->Allure:
 	if al==null:al=Allure.new(self)
 	if piste.mm!=al:al.entre();piste={"c":Base.clips.marche,"mm":al,"t":0.0,"vit":1.0,"boucle":true}
@@ -124,7 +135,7 @@ func maj(dt:float)->void:
 	if sur!=null:
 		sur.t+=dt
 		if sur.boucle:
-			sur.w+=((1.02 if sur.tenu else -.05)-sur.w)*(1-exp(-dt*14));sur.e=clampf(sur.w,0,1)
+			sur.w+=((sur_max if sur.tenu else -.05)-sur.w)*(1-exp(-dt*14));sur.e=clampf(sur.w,0,1)
 			if sur.w<=.01 and not sur.tenu:sur=null
 			else:_ech(sur.c,sur.t,sur.e,true)
 		else:
@@ -135,7 +146,7 @@ func maj(dt:float)->void:
 	if rl!=Vector2.ZERO:
 		for b in[["neck01",.25],["neck02",.25],["head",.5]]:plus(b[0],Y,rl.x*b[1]);plus(b[0],X,rl.y*b[1])
 	if absf(bras)>.001:plus("clavicle.R",X,bras*.25);plus("upperarm01.R",X,bras*.75)
-	var nc:String=piste.c.nom;var de:=1.0 if nc.begins_with("repos")or nc.begins_with("attend")else 0.0;dr+=(de-dr)*(1-exp(-dt*4))
+	var nc:String=piste.c.nom;var de:=1.0 if nom=="duan" and(nc.begins_with("repos")or nc.begins_with("attend"))else 0.0;dr+=(de-dr)*(1-exp(-dt*4))
 	if dr>.01:plus("spine05",X,.075*dr);plus("spine03",X,.045*dr);plus("neck01",X,-.05*dr)
 	for s in["L","R"]:
 		var e:Vector2=enc[s]
@@ -144,11 +155,39 @@ func maj(dt:float)->void:
 			if absf(e.x)+absf(e.y)<.002:e=Vector2.ZERO
 			enc[s]=e;var a:=clampf(e.x,-.5,.6);plus("clavicle."+s,X,-a*.1);plus("upperarm01."+s,X,a*.62);plus("lowerarm01."+s,X,-a*.85);plus("spine01",Y,(-1 if s=="L" else 1)*a*.1)
 	_elan(dt)
+	if poing.size()and mailles.has("arme")and mailles.arme.visible:_tient_arme(dt,nc)
 	for j in n:sq.set_bone_pose_rotation(j,R[j])
 	sq.set_bone_pose_position(0,dep)
 	if ancre:_cale(dt)
 	if contact!=null:_contact(dt)
+	for s in["L","R"]:
+		var m:Dictionary=mains[s];m.b+=(m.w-m.b)*(1-exp(-dt*m.v))
+		if m.b>.004:_main(s,m.x,m.b*m.b*(3-2*m.b))
+	if vis.size():_visage(dt,nc)
 	if pan_n:_pans(dt)
+# ---- visage, mains guidees, arme tenue
+var bouge:=Callable();var nom_:="";var vis:=[];var humeur:=Vector3.ZERO;var parle_:=0.0;var eteint:=0.0;var sur_max:=1.02;var vf:=PackedFloat32Array([0,0,0,0,0]);var vc:=randf()*4;var vb:=0.0;var poing:Array=[];var brd:=[];var bg:=1.0;var fl:=1.0;var gt:=randf()*2
+var mains:={"L":{"x":Vector3.ZERO,"w":0.0,"b":0.0,"v":9.0},"R":{"x":Vector3.ZERO,"w":0.0,"b":0.0,"v":9.0}}
+func main(s:String,x:Vector3,w:float,v:=9.0)->void:mains[s].x=x;mains[s].w=w;mains[s].v=v
+func _main(s:String,x:Vector3,k:float)->void:
+	var P:=sq.get_bone_global_pose(I["wrist."+s]).origin;var d:=(sq.global_transform.affine_inverse()*x-P)*k
+	if d.length()>.001:_jambe(BR[s],d,false)
+func _visage(dt:float,c:String)->void:
+	vc-=dt
+	if vc<0:vc=.32 if randf()<.16 else randf_range(1.8,5.4);vb=1
+	vb=maxf(0,vb-dt*5.2);var cri:=1.0 if c=="cri" and piste.t>.9 and piste.t<2.6 else 0.0;var pl:=1.0 if c=="pleure" else 0.0;var bat:=c.begins_with("e_coup")or c.begins_with("e_lame")or c.begins_with("e_vole");var col:=c.begins_with("e_garde")or c.begins_with("e_coup")or c.begins_with("e_lame")or c.begins_with("coup")or c=="lourd"or c=="onde"or c.begins_with("garde")or c.begins_with("doigt");var peu:=c.contains("peur")or c.contains("rend")
+	var T:=[maxf(maxf(parle_*(.8 if nom=="duan" else .55),cri),.35 if bat else 0.0)*(1-eteint*.7),maxf(maxf(sin(minf(1,vb)*PI),eteint),maxf(pl*.62,cri*.45)),maxf(maxf(humeur.x,pl),.9 if peu else 0.0),maxf(maxf(humeur.y,cri*.9),.8 if col else 0.0)*(1-pl),humeur.z*(1-pl)*(1-cri)]
+	for i in 5:vf[i]+=(float(T[i])-vf[i])*(1-exp(-dt*(40.0 if i==1 else 5.0 if i>1 else 26.0)))
+	for m in vis:for i in 5:m.set_blend_shape_value(i,0.0 if vf[i]<.004 else vf[i])
+func _tient_arme(dt:float,c:String)->void:
+	var ck:=c.contains("garde")or c.contains("avance")or c.contains("recule")or c.contains("cote_")or c.contains("repos")or c.contains("course")or c=="calme"or c=="parle";bg+=((1.0 if ck else 0.0)-bg)*(1-exp(-dt*(7 if ck else 20)))
+	if bg>.01:
+		var e:=bg*(.55 if c.contains("course") else 1.0);var l:=.25 if c.contains("repos")or c=="calme"or c=="parle" else 1.0;fl+=(l-fl)*(1-exp(-dt*7));gt+=dt;var q:Dictionary=Base.clips.calme;var i:=int(fposmod(gt*q.fps,q.f-1))*n
+		for j in brd:var v:Vector4=q.q[i+j];R[j]=R[j].slerp(Quaternion(v.x,v.y,v.z,v.w),e)
+		plus("upperarm01.R",Vector3.RIGHT,-.38*e*fl);plus("lowerarm01.R",Vector3.RIGHT,-1.05*e*fl)
+	for z in poing:R[int(z[0])]=Quaternion(z[1],z[2],z[3],z[4])
+func arme(v:bool)->void:
+	if mailles.has("arme"):mailles.arme.visible=v
 func _elan(dt:float)->void:
 	rm=Vector2.ZERO;var c:Dictionary=piste.c;const X:=Vector3.RIGHT
 	if c.has("m") and not piste.boucle and piste.t<c.duree:var i:=mini(int(piste.t*c.fps),c.f-2);rm=Vector2(c.m[i*2+2]-c.m[i*2],c.m[i*2+3]-c.m[i*2+1])*float(c.fps)*float(piste.vit)*k*ech
@@ -173,7 +212,7 @@ func _cale(dt:float)->void:
 	elif c.has("k") and ancre!=2:var i:=roundi(piste.t*c.fps);i=posmod(i,int(c.f)-1) if piste.boucle else mini(i,int(c.f)-1);bit=c.k[i]
 	if Vector2(O.x,O.z).distance_to(av)>1.2:
 		for a in ap:a.on=false;a.x=Vector2.ZERO;a.v=Vector2.ZERO;a.h=0.0;a.p=0.0;a.up=0.0;a.w=0.0;a.m=null
-	av=Vector2(O.x,O.z);var bas_:=0.0;var debout:=ancre!=2 and(nc.begins_with("repos")or nc.begins_with("attend")or nc.begins_with("garde")or nc=="calme"or nc=="parle")
+	av=Vector2(O.x,O.z);var bas_:=0.0;var debout:=ancre!=2 and(nc.begins_with("repos")or nc.begins_with("attend")or nc.begins_with("garde")or nc=="calme"or nc=="parle"or nc.begins_with("e_repos")or nc.begins_with("e_garde"))
 	for s in 2:
 		var a:Dictionary=ap[s];var G:=sq.get_bone_global_pose(I[JB[s][4]]);var P:=G.origin;var w:=Vector2(O.x+(P.x*K+P.z*S)*e,O.z+(P.z*K-P.x*S)*e);var fz:=G.basis.z
 		if fz.x*fz.x+fz.z*fz.z>.2:a.fy=atan2(fz.x,fz.z)
@@ -224,7 +263,8 @@ func _cale(dt:float)->void:
 static func vers(a:Vector3,b:Vector3)->Quaternion:
 	if a.dot(b)>.999999:return Quaternion.IDENTITY
 	return Quaternion(a,b) if a.dot(b)>-.9999 else Quaternion.IDENTITY
-func _jambe(N:Array,d:Vector3,jambe:bool,lacet:=Quaternion.IDENTITY)->void:
+func _jambe(N:Array,d:Vector3,jambe:bool,lacet:=Quaternion.IDENTITY)->void:jambe_(sq,I,N,d,jambe,lacet)
+static func jambe_(sq:Skeleton3D,I:Dictionary,N:Array,d:Vector3,jambe:bool,lacet:=Quaternion.IDENTITY)->void:
 	var j0:int=I[N[0]];var j2:int=I[N[2]];var j4:int=I[N[4]];var g0:=sq.get_bone_global_pose(j0);var g1:=sq.get_bone_global_pose(I[N[1]]);var g2:=sq.get_bone_global_pose(j2);var g3:=sq.get_bone_global_pose(I[N[3]]);var g4:=sq.get_bone_global_pose(j4)
 	var A:=g0.origin;var g:=g2.origin;var F:=g4.origin;var T:=F+d;var l1:=A.distance_to(g);var l2:=g.distance_to(F);var u:=T-A;var l0:=l1+l2;var d0:=u.length();var D:=l0*(.984+.0155*(1-exp(-(d0/l0-.984)/.0155))) if d0>l0*.984 else d0;u/=maxf(d0,1e-5)
 	var q:=g-A;q-=u*q.dot(u)

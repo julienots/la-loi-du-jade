@@ -2,7 +2,7 @@
 class_name Commandes
 var x:=0.0;var y:=0.0;var look:=Vector2.ZERO;var sprint:=false;var k:={};var f:={};var tactile:=false;var trait_on:=false;var trait_id:=-1;var L:=PackedVector2Array();var trait_fin:=false
 var gid:=-1;var g0:=Vector2.ZERO;var gv:=Vector2.ZERO;var did:=-1;var bid:={};var boutons:=[];var tmaj:=0.0;var maj_:=false;var auto:=Vector2.ZERO;var plein:=0.0;var scrute:=0.0
-const T:={KEY_SPACE:"saut",KEY_C:"esquive",KEY_Q:"onde",KEY_E:"parade",KEY_T:"trait",KEY_F:"frappe"}
+const T:={KEY_SPACE:"saut",KEY_C:"esquive",KEY_Q:"onde",KEY_E:"parade",KEY_T:"trait",KEY_F:"agir",KEY_R:"dragon"};var sens:=1.0;var qte:=false;var tsh:=0.0
 func presse(n:String)->bool:return f.has(n)
 func tient(n:String)->bool:return k.get(n,false)
 func _met(n:String,v:bool)->void:
@@ -33,18 +33,22 @@ func entree(e:InputEvent,ecran:Vector2)->void:
 		elif e.index==gid:
 			var m:=ecran.y*.115;gv=(e.position-g0)/m
 			if gv.length()>1:g0=e.position-gv.normalized()*m;gv=gv.normalized()
-		elif e.index==did:look+=e.relative*.0044*(768/ecran.y)
+		elif e.index==did:look+=e.relative*sens*.0044*(768/ecran.y)
 	elif e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		if trait_on:L.append((L[-1] if L.size() else ecran*.5)+e.relative)
-		else:look+=e.relative*.0024
+		else:look+=e.relative*sens*.0024
 	elif e is InputEventMouseButton and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		if e.button_index==MOUSE_BUTTON_LEFT:_met("frappe",e.pressed)
 		if e.button_index==MOUSE_BUTTON_RIGHT:_met("guide",e.pressed)
 	elif e is InputEventKey and not e.echo:
 		if T.has(e.physical_keycode):_met(T[e.physical_keycode],e.pressed)
-		if e.physical_keycode==KEY_SHIFT:maj_=e.pressed
+		if e.physical_keycode==KEY_SHIFT:
+			maj_=e.pressed
+			if e.pressed:tsh=Time.get_ticks_msec()/1000.0
+			elif Time.get_ticks_msec()/1000.0-tsh<.22:f["esquive"]=true
 func lit(dt:float)->Vector2:
-	x=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A));y=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S));sprint=maj_
+	var q:=func(a:Key,b:Key)->float:return float(Input.is_physical_key_pressed(a)or Input.is_physical_key_pressed(b))
+	x=q.call(KEY_D,KEY_RIGHT)-q.call(KEY_A,KEY_LEFT);y=q.call(KEY_W,KEY_UP)-q.call(KEY_S,KEY_DOWN);sprint=maj_
 	if gid>=0:
 		x=gv.x;y=-gv.y
 		# le manche pousse a fond devant soi : apres un instant, il court

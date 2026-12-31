@@ -29,12 +29,18 @@ func geo(e:Dictionary,feuille:=false)->Array:
 		U2[i]=Vector2(m,F[c+i*4+3]/255.0)
 	var A:=[];A.resize(Mesh.ARRAY_MAX);A[0]=P;A[1]=N;A[3]=C;A[4]=U;A[5]=U2;A[12]=idx(int(e.i),int(e.ni),bool(e.i4))
 	return A
-func maille(A:Array,lods:bool,nom:String,fl:=0)->ArrayMesh:
-	var im:=ImporterMesh.new();im.add_surface(Mesh.PRIMITIVE_TRIANGLES,A,[],{},null,nom,fl)
+const VIS:=["bouche","clin","triste","colere","sourire"]
+func maille(A:Array,lods:bool,nom:String,fl:=0,formes:=[])->ArrayMesh:
+	var im:=ImporterMesh.new()
+	if formes.size():
+		im.set_blend_shape_mode(Mesh.BLEND_SHAPE_MODE_NORMALIZED)
+		for x in VIS:im.add_blend_shape(x)
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES,A,formes,{},null,nom,fl)
 	if lods: im.generate_lods(25,60,[])
 	return im.get_mesh()
+var dos:="res://mesh/"
 func garde(r:Resource,n:String)->void:
-	var e:=ResourceSaver.save(r,"res://mesh/"+n+".res",ResourceSaver.FLAG_COMPRESS)
+	var e:=ResourceSaver.save(r,dos+n+".res",ResourceSaver.FLAG_COMPRESS)
 	if e: printerr(n," ",e)
 func _init()->void:
 	var quoi:=OS.get_cmdline_user_args()
@@ -96,7 +102,8 @@ func arbres()->void:
 			var A:=geo(h[k].l[i]);garde(maille(A,false,k),"arbre_%s_%d"%[k,i]);print(k,i," ",A[0].size()," ",A[12].size()/3)
 	FileAccess.open("res://mesh/arbres.json",FileAccess.WRITE).store_string(JSON.stringify(D))
 func perso(nom:String)->void:
-	lit(nom);var info:={"H":h.H,"han":h.han,"bas":h.bas,"mailles":[]}
+	lit(nom);var info:={"H":h.H,"han":h.han,"bas":h.bas,"mailles":[]};dos=OS.get_environment("BRUT")+"/"
+	if h.has("poing"):info.poing=h.poing
 	if h.has("pans"):info.pans=h.pans
 	for m in h.mailles:
 		var n:=int(m.n);var p:=f32(int(m.p[0]),n*3);var P:=PackedVector3Array();var N:=PackedVector3Array();var U:=PackedVector2Array();var C:=PackedColorArray();var J:=PackedInt32Array();var X:=PackedFloat32Array();var u:=f32(int(m.u[0]),n*2)
@@ -116,11 +123,17 @@ func perso(nom:String)->void:
 			if h8:
 				for k in 4:J.append(F[o+int(m.j2[0])+i*4+k]);X.append(F[o+int(m.w2[0])+i*4+k]/s)
 		var I:=idx(int(m.i[0]),int(m.i[1]),bool(m.i32))
-		if m.nom=="cheveux":I=meches(I,n,.42)
+		if m.nom=="cheveux":I=meches(I,n,{"duan":.42,"ancien":.6}.get(nom,.9))
 		var A:=[];A.resize(Mesh.ARRAY_MAX);A[0]=P;A[1]=N;A[3]=C;A[4]=U;A[10]=J;A[11]=X;A[12]=I
 		if m.nom=="cheveux":A=tasse(A,8 if h8 else 4)
 		else:A[2]=tangentes(P,N,U,I)
-		garde(maille(A,m.nom not in["yeux","poils","cheveux"],m.nom,Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if h8 else 0),nom+"_"+m.nom)
+		var fo:=[]
+		if m.has("vi"):
+			for k in 5:
+				var Q:=PackedVector3Array();Q.resize(n);var b:=o+int(m.vi[0])+k*n*6
+				for i in n:Q[i]=P[i]+Vector3(F.decode_s16(b+i*6),F.decode_s16(b+i*6+2),F.decode_s16(b+i*6+4))/32767.0
+				var X2:=[];X2.resize(Mesh.ARRAY_MAX);X2[0]=Q;X2[1]=N;X2[2]=A[2];fo.append(X2)
+		garde(maille(A,false,m.nom,Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if h8 else 0,fo),nom+"_"+m.nom)
 		info.mailles.append([m.nom,m.mat]);print(nom," ",m.nom," ",n," ",I.size()/3)
 	FileAccess.open("res://mesh/"+nom+".json",FileAccess.WRITE).store_string(JSON.stringify(info))
 func tangentes(P:PackedVector3Array,N:PackedVector3Array,U:PackedVector2Array,I:PackedInt32Array)->PackedFloat32Array:
@@ -160,6 +173,10 @@ func meches(I:PackedInt32Array,n:int,part:float)->PackedInt32Array:
 func duan()->void:perso("duan")
 func troupe()->void:
 	for k in["sbire","lame","colosse"]:perso(k)
+func gens1()->void:
+	for k in["lan","mei","kai"]:perso(k)
+func gens2()->void:
+	for k in["gao","tireur","passant","passante","ancien"]:perso(k)
 # gestes : heros en brut (inertie maison), ennemis en animations natives
 func gestes()->void:
 	lit("gestes");var os:Array=h.os;var nb:=os.size();var info:={"os":os,"par":h.par,"han":h.han,"clips":{}};var lib:=AnimationLibrary.new()
@@ -169,9 +186,9 @@ func gestes()->void:
 		for q in["v","impact","portee","touche","m","k"]:
 			if c.has(q):e[q]=c[q]
 		info.clips[k]=e;brut.append_array(F.slice(o+int(c.o),o+int(c.o)+nf*nb*8))
-		if not(k.begins_with("e_")or k in["air"]):continue
+		if not(k.begins_with("e_")or k.begins_with("p_")or k in["air","coup4","coup3b","calme","parle","genou","garde","onde","sprint"]):continue
 		var a:=Animation.new();var fps:float=e.fps;a.length=(nf-1)/fps;a.step=1.0/fps
-		if c.has("v")or k.contains("repos")or k.contains("garde")or k in["e_vise","e_peur","e_rend","air"]:a.loop_mode=Animation.LOOP_LINEAR
+		if c.has("v")or k.contains("repos")or k.contains("garde")or k in["e_vise","e_peur","e_rend","air","calme","parle","genou"]:a.loop_mode=Animation.LOOP_LINEAR
 		var pas:=1
 		var t0:=a.add_track(Animation.TYPE_POSITION_3D);a.track_set_path(t0,NodePath("Sq:root"))
 		for f in nf:a.position_track_insert_key(t0,f/fps,Vector3(c.d[f*3],c.d[f*3+1],c.d[f*3+2]))
@@ -185,4 +202,105 @@ func gestes()->void:
 	FileAccess.open("res://mesh/gestes.bin",FileAccess.WRITE).store_buffer(brut);print("gestes ",brut.size())
 	lit("allure");var f2:=FileAccess.open("res://mesh/allure.json",FileAccess.WRITE);f2.store_string(JSON.stringify(h));FileAccess.open("res://mesh/allure.bin",FileAccess.WRITE).store_buffer(F.slice(o))
 func ombre()->void:
-	garde(ImageTexture.create_from_image(Image.create_from_data(1281,1281,false,Image.FORMAT_RH,FileAccess.get_file_as_bytes("res://mesh/ombre.raw"))),"ombre");print("ombre")
+	for n in["aube","matin","jour","soir","couchant","gris","nuit","lune"]:
+		var f:="res://mesh/ombre_%s.raw"%n
+		if FileAccess.file_exists(f):garde(ImageTexture.create_from_image(Image.create_from_data(1281,1281,false,Image.FORMAT_RH,FileAccess.get_file_as_bytes(f))),"ombre_"+n);print("ombre ",n)
+func paves(A:Array,pas:float)->Dictionary:
+	var R:={};var P:PackedVector3Array=A[0];var I:PackedInt32Array=A[12]
+	for i in range(0,I.size(),3):
+		var c:=(P[I[i]]+P[I[i+1]]+P[I[i+2]])/3;var k:=Vector2i(floori(c.x/pas),floori(c.z/pas))
+		if not R.has(k):R[k]=PackedInt32Array()
+		R[k].append_array([I[i],I[i+1],I[i+2]])
+	var O:={}
+	for k in R:
+		var m:={};var B:=[];B.resize(Mesh.ARRAY_MAX);var J:=PackedInt32Array();var gar:=PackedInt32Array()
+		for v in R[k]:
+			if not m.has(v):m[v]=gar.size();gar.append(v)
+			J.append(m[v])
+		for q in[0,1,3,4,5]:
+			if A[q]==null:continue
+			var z=A[q].duplicate();z.resize(gar.size())
+			for i in gar.size():z[i]=A[q][gar[i]]
+			B[q]=z
+		B[12]=J;O[k]=B
+	return O
+func salles()->void:
+	lit("salles");var D:={}
+	for k in["atelier","auberge","salle"]:
+		D[k]=[]
+		for l in 2:
+			var pv:=paves(geo(h[k].l[l]),6.5)
+			for c in pv:
+				var A:Array=pv[c]
+				if l==0:A[2]=tangentes(A[0],A[1],A[4],A[12])
+				var n:="lieu_%s_%d_%d_%d"%[k,l,c.x,c.y];garde(maille(A,false,k),n)
+				if l==0:D[k].append([c.x,c.y])
+		print(k," ",D[k].size())
+	for k in["vantail","lampion"]:
+		var A:=geo(h[k].l[0]);A[2]=tangentes(A[0],A[1],A[4],A[12]);garde(maille(A,false,k),"lieu_"+k)
+	FileAccess.open("res://mesh/paves.json",FileAccess.WRITE).store_string(JSON.stringify(D))
+func b64(s:String)->PackedFloat32Array:return Marshalls.base64_to_raw(s).to_float32_array()
+func mdump(e:Dictionary,M:=Transform3D.IDENTITY)->Array:
+	var A:=[];A.resize(Mesh.ARRAY_MAX);var p:=b64(e.position[1]);var q:=b64(e.normal[1]);var n:=p.size()/3;var P:=PackedVector3Array();var N:=PackedVector3Array();var nb:=M.basis.inverse().transposed()
+	for i in n:P.append(M*Vector3(p[i*3],p[i*3+1],p[i*3+2]));N.append((nb*Vector3(q[i*3],q[i*3+1],q[i*3+2])).normalized())
+	A[0]=P;A[1]=N;var U:=PackedVector2Array();var U2:=PackedVector2Array();var C:=PackedColorArray()
+	if e.has("uv"):
+		var u:=b64(e.uv[1])
+		for i in n:U.append(Vector2(u[i*2],u[i*2+1]))
+		A[4]=U
+	if e.has("color"):
+		var c:=b64(e.color[1])
+		for i in n:C.append(Color(c[i*3],c[i*3+1],c[i*3+2]))
+	if e.has("aux"):
+		var a:=b64(e.aux[1])
+		for i in n:U2.append(Vector2(a[i*3],a[i*3+1]));C[i].a=clampf(a[i*3+2],0,1)
+		A[5]=U2
+	if C.size():A[3]=C
+	var I:=Marshalls.base64_to_raw(e.i).to_int32_array();var inv:=M.basis.determinant()>0
+	if inv:
+		for i in range(0,I.size(),3):var t:=I[i+1];I[i+1]=I[i+2];I[i+2]=t
+	A[12]=I;return A
+func ajoute(R:Array,A:Array)->Array:
+	if R.is_empty():return A
+	var n:int=R[0].size()
+	for q in[0,1,3,4,5]:
+		if R[q]!=null:R[q].append_array(A[q])
+	for v in A[12]:R[12].append(v+n)
+	return R
+func dump()->void:
+	var D:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("DUMP")+"/dump.json"));var X:={}
+	for k in["lampes","B","C","dojo","roue","haut","col","grav"]:X[k]=D[k]
+	X.lieux={};X.meubles={}
+	for k in D.lieux:
+		var L:Dictionary=D.lieux[k];X.lieux[k]={}
+		for q in L:
+			if q!="mv":X.lieux[k][q]=L[q]
+		var pv:=paves(mdump(L.mv),6.5);X.meubles[k]=[]
+		for c in pv:var A:Array=pv[c];A[2]=tangentes(A[0],A[1],A[4],A[12]);garde(maille(A,false,k),"meuble_%s_%d_%d"%[k,c.x,c.y]);X.meubles[k].append([c.x,c.y])
+	var G:={};X.coffre={"nids":D.coffre.nids,"c":D.coffre.c,"loq":D.coffre.loq,"sceau":D.coffre.sceau,"part":[]}
+	for p in D.coffre.part:
+		var m:Array=p[2];var T:=Transform3D(Vector3(m[0],m[1],m[2]),Vector3(m[4],m[5],m[6]),Vector3(m[8],m[9],m[10]),Vector3(m[12],m[13],m[14]));var k:String=p[0]+"_"+p[1];G[k]=ajoute(G.get(k,[]),mdump(p[3],T))
+	for k in G:var A:Array=G[k];A[2]=tangentes(A[0],A[1],A[4],A[12]);garde(maille(A,A[12].size()>9000,k),"coffre_"+k);X.coffre.part.append(k.split("_"));print("coffre ",k," ",A[12].size()/3)
+	for k in D.vie:
+		if D.vie[k] is Dictionary:garde(maille(mdump(D.vie[k]),false,k),"vie_"+k)
+	X.objets=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("DUMP")+"/objets.json"))
+	FileAccess.open("res://mesh/lieux.json",FileAccess.WRITE).store_string(JSON.stringify(X));print("dump")
+func objets()->void:
+	lit("objets");var L=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("DUMP")+"/objets.json"));var co=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("DUMP")+"/couches.json"));var us:={};var D:={}
+	for a in L:us[a[0]]=1
+	for m in h.L:
+		if not us.has(m.nom):continue
+		D[m.nom]=[m.dim,m.al,m.has("l1")and m.l1!=null]
+		for l in(2 if D[m.nom][2] else 1):
+			var e:Dictionary=m if l==0 else m.l1;var n:=int(e.n);var p:=f32(int(e.p),n*3);var u:=f32(int(e.u),n*2);var P:=PackedVector3Array();var N:=PackedVector3Array();var U:=PackedVector2Array();var U2:=PackedVector2Array()
+			for i in n:
+				var q:=o+int(e.no)+i*4;P.append(Vector3(p[i*3],p[i*3+1],p[i*3+2]));N.append(Vector3(F.decode_s8(q),F.decode_s8(q+1),F.decode_s8(q+2)).normalized());U.append(Vector2(u[i*2],u[i*2+1]));U2.append(Vector2(co[str(F[o+int(e.c)+i])],0))
+			var A:=[];A.resize(Mesh.ARRAY_MAX);A[0]=P;A[1]=N;A[4]=U;A[5]=U2;A[12]=idx(int(e.i),int(e.ni),bool(e.get("i32",false)));A[2]=tangentes(P,N,U,A[12]);garde(maille(A,false,m.nom),"objet_%s_%d"%[m.nom,l])
+	FileAccess.open("res://mesh/objets.json",FileAccess.WRITE).store_string(JSON.stringify(D));print("objets ",D.size())
+func dragon3d()->void:
+	lit("dragon3d")
+	for k in h:
+		var e:Dictionary=h[k];var n:=int(e.n);var p:=f32(int(e.p),n*3);var P:=PackedVector3Array();var N:=PackedVector3Array();var C:=PackedColorArray()
+		for i in n:
+			var q:=o+int(e.no)+i*4;var c:=o+int(e.c)+i*4;P.append(Vector3(p[i*3],p[i*3+1],p[i*3+2]));N.append(Vector3(F.decode_s8(q),F.decode_s8(q+1),F.decode_s8(q+2)).normalized());C.append(Color(F[c]/255.0,F[c+1]/255.0,F[c+2]/255.0,F[c+3]/255.0))
+		var A:=[];A.resize(Mesh.ARRAY_MAX);A[0]=P;A[1]=N;A[3]=C;A[12]=idx(int(e.i),int(e.ni),n>65535);var m:=maille(A,true,k);garde(m,"dragon_"+k);print(k," ",A[12].size()/3)

@@ -8,7 +8,7 @@ void vertex(){
 	float f=(atan(vd.x,vd.z)-INSTANCE_CUSTOM.x)/6.2831853*8.0,i0=floor(f);k=smoothstep(0.35,0.65,f-i0);q=VERTEX.xy;vec2 c=(q*0.5+0.5)*0.985+0.0075;c.y=1.0-c.y;
 	u0=vec2((mod(i0,8.0)+c.x)/8.0,(esp+c.y)/6.0);u1=vec2((mod(i0+1.0,8.0)+c.x)/8.0,(esp+c.y)/6.0);
 	vec3 x=normalize(cross(vec3(0.0,1.0,0.0),vd)),y=normalize(mix(vec3(0.0,1.0,0.0),cross(vd,x),0.55));vec3 P=C+(x*q.x+y*q.y)*R;cn=vd;cx=x;
-	so=1.0-smoothstep(-2.5,1.5,texture(ombre_loin,(C.xz+320.5)/641.0).r-1.0-(C.y+q.y*R*0.6)-R*0.9);
+	so=1.0-smoothstep(-2.5,1.5,texture(ombre_loin,(C.xz+320.5)/641.0).r-1.0-(C.y+q.y*R*0.6)-R*0.9);so*=nuage(C.xz);
 	if(dd<por)P=C+vec3(0.0,-900.0,0.0);VERTEX=(inverse(MODEL_MATRIX)*vec4(P,1.0)).xyz;hz=fract(C.x*7.13+C.z*3.7);
 }
 void fragment(){
