@@ -314,7 +314,7 @@ func _camera(dt:float,l:Vector2)->void:
 	var att_:=.8 if cmd.tactile else 1.6
 	if reg.get("suit",true)and clibre>att_ and H.vit>1.2 and H.etat in["libre","air","franchit"]and not combat:
 		# elle revient derriere lui, plus vite quand il sprinte, et regarde dans la pente
-		var a:=angle_difference(cy,atan2(H.vx,H.vz));var k:=minf(1,(clibre-att_)*1.2)*minf(1,H.vit/4.4)
+		var a:=angle_difference(cy,atan2(H.vx,H.vz));var k:=minf(1,(clibre-att_)*1.2)*minf(1,H.vit/3.4)
 		if absf(a)<2.6:cy+=sin(a)*k*(.75+1.15*vs)*dt
 		var pe:=0.0
 		if ville:var f_:=Vector2(H.vx,H.vz).normalized();pe=clampf((C.terre(P.x+f_.x*4,P.z+f_.y*4)-C.terre(P.x-f_.x*1.5,P.z-f_.y*1.5))/5.5,-.5,.5) if H.sol and P.y<C.terre(P.x,P.z)+.6 else 0.0
@@ -340,7 +340,7 @@ func _camera(dt:float,l:Vector2)->void:
 			if d<7:b+=v*(1-d/7);bn+=1-d/7
 		if bn>0:b/=bn;b=b.normalized()*minf(.5,b.length()*.2)
 	ccb=ccb.lerp(b,ex.call(2.6));var Y:=H.p.rotation.y;var w:=angle_difference(cy0,Y)/maxf(dt,.004);cy0=Y;cvi+=((clampf(w*H.vit*.0021,-.026,.026) if H.sol else 0.0)-cvi)*ex.call(3.2)
-	cserre=lerpf(cserre,1.0 if H.etat=="exec" else 0.0,ex.call(6));var vit:=minf(1,H.vit/8);cd_+=(((2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))]*(1.0 if ville else .6)+vs*.30+ccad.x*ce*(1.0 if ville else .55)+(-.55 if H.vi.n=="rayon" else 0.0)+(.42 if combat and ville else .35 if combat else 0.0)+((2.8 if ville else 1.3) if dragon.on else 0.0)-cg*.75-cserre*.7+(.35 if H.etat=="air" else 0.0)+maxf(0,-(H.vx*sin(cy)+H.vz*cos(cy)))*.13)-cd_)*ex.call(5);cam.fov+=((54+vit*10+vs*3+ccad.z*ce+(3.0*sin(t*23)*.12 if H.vi.n=="rayon" else 0.0)-cg*5-cserre*6+(4 if combat else 0)+(3 if H.etat=="esquive" else 0)+(1-ck)*15)-cam.fov)*ex.call(5)
+	cserre=lerpf(cserre,1.0 if H.etat=="exec" else 0.0,ex.call(6));var vit:=minf(1,H.vit/5.8);cd_+=(((2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))]*(1.0 if ville else .6)+vs*.30+ccad.x*ce*(1.0 if ville else .55)+(-.55 if H.vi.n=="rayon" else 0.0)+(.42 if combat and ville else .35 if combat else 0.0)+((2.8 if ville else 1.3) if dragon.on else 0.0)-cg*.75-cserre*.7+(.35 if H.etat=="air" else 0.0)+maxf(0,-(H.vx*sin(cy)+H.vz*cos(cy)))*.13)-cd_)*ex.call(5);cam.fov+=((54+vit*10+vs*3+ccad.z*ce+(3.0*sin(t*23)*.12 if H.vi.n=="rayon" else 0.0)-cg*5-cserre*6+(4 if combat else 0)+(3 if H.etat=="esquive" else 0)+(1-ck)*15)-cam.fov)*ex.call(5)
 	var S:=sin(cy);var K:=cos(cy);var c_:=cos(cp);var d:=Vector3(S*c_,-sin(cp),K*c_);ch+=(P.y-ch)*(1-exp(-dt*(14.0 if absf(P.y-ch)>1.3 else 5.5 if H.etat in["air","franchit"]else 9.0)));cbas+=(vs-cbas)*ex.call(3)
 	if raz:ch=P.y;raz=false
 	# l'epaule change de cote quand un mur mange la vue

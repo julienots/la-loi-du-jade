@@ -4,6 +4,8 @@ const COUPS:=["coup1","coup2","coup1b","coup2b","coup5","coup6","coup7","coup8",
 const DEG:=[0,17,17,20,30]
 var J:Jeu;var p:Corps;var a:Anneaux;var vx:=0.0;var vz:=0.0;var vy:=0.0;var sx:=0.0;var sz:=0.0;var vit:=0.0;var etat:="libre";var te:=0.0;var sol:=true;var pv:=120.0;var pvm:=120.0;var en:=100.0;var enm:=100.0;var inv:=0.0;var combo:=0;var dernier:=9.0;var guide:=false;var tG:=0.0;var parti:=false;var r:=.34
 var cib=null
+# un homme qui trotte fait 12 km/h, un homme qui court fort 20 km/h ; les captures sont a ces allures
+const TROT:=3.3;const COURSE:=5.5
 var ex=null
 var imp:=.2;var por:=1.2;var tou:="wrist.R";var porte:=false;var vus:=[];var saut2:=0;var tl:=0.0;var tS:=0.0;var tE:=0.0;var tO:=0.0;var tamp:=0.0;var tB:=0.0;var roule:=false;var elan_:=0.0;var vs0:=7.6;var planant:=false;var grimpe:=false;var tg:=0.0;var tr:=0.0;var na:=0;var pf:=0;var cp:=1.0;var y0:=0.0;var ux:=0.0;var uz:=0.0;var repos:=0.0;var sang:=0.0;var trace:=false;var arme_:=true;var rage:=0.0;var dit_:=false;var po:Pouvoirs;var vi:Violets;var ft:={}
 func _init(j:Jeu)->void:
@@ -51,7 +53,7 @@ func choisit()->String:
 	for k in COUPS:
 		var c:Dictionary=Base.clips[k];var pied:bool=c.touche[0]=="f";var s:=randf()*.75+absf(minf(d,2.2)-c.portee*(1.12 if pied else .95))*.7
 		if vus.has(k):s+=3
-		if combo==4 or(combo==1 and(d>2.1 or vit>5.2)):s+=0.0 if pied else 2.0
+		if combo==4 or(combo==1 and(d>2.1 or vit>4.2)):s+=0.0 if pied else 2.0
 		elif pied:s+=.55 if combo==3 else 1.5
 		if av!="" and av.right(1)==String(c.touche).right(1) and pied==(av[0]=="f"):s+=1.2
 		if bas and not pied:s+=1
@@ -124,7 +126,7 @@ func cote(k:float)->float:
 	var P:=pos();var y:=p.rotation.y;var s:=sin(y)*.45;var c:=cos(y)*.45;return clampf((J.C.sol(P.x+s,P.z+c,P.y+.4,.5)-J.C.sol(P.x-s,P.z-c,P.y+.4,.5))/.9*.26,-.07,.15)*k
 func racine(k:float,dt:float,f:=1.0)->void:var v:=p.rm;var y:=p.rotation.y;vx=lis(vx,(v.y*sin(y)+v.x*cos(y))*f,k,dt);vz=lis(vz,(v.y*cos(y)-v.x*sin(y))*f,k,dt)
 func pivote(y:float,k:float,dt:float)->void:p.rotation.y+=angle_difference(p.rotation.y,y)*(1-exp(-dt*k))
-func foulee(v:float)->void:var P:=pos();J.pas(P,v);cp=-cp;var q:=minf(1.6,v/4.4);J.cq.y-=.011*q;J.crv+=cp*.034*q
+func foulee(v:float)->void:var P:=pos();J.pas(P,v);cp=-cp;var q:=minf(1.6,v/3.4);J.cq.y-=.011*q;J.crv+=cp*.034*q
 func maj(dt:float)->void:
 	var c:=J.cmd;var P:=pos()
 	if etat=="cine":_cine(dt);return
@@ -153,7 +155,7 @@ func maj(dt:float)->void:
 		if etat in["libre","coup","lourd","parade","esquive"]and tS>0 and annul:
 			if guide:lache_guide()
 			tS=0;if not franchir(D,true):saute()
-		elif etat=="libre" and court and vit>3.8 and not guide:franchir(D,false)
+		elif etat=="libre" and court and vit>3.0 and not guide:franchir(D,false)
 	elif etat=="air":
 		if tl>0 and tl<.12 and tS>0 and vy<=0:tS=0;tl=0;bondit()
 		elif tamp>0 and te>.12 and P.y-J.C.sol(P.x,P.z,P.y)>1.6:tamp=0;va("plonge","plonge",.08,{"force":true,"vit":.7});vy=-24;a.figure("comete",{"T":2.0});J.S.ton({"f":900,"f2":120,"v":.18,"d":.4})
@@ -173,7 +175,7 @@ func maj(dt:float)->void:
 	elif fn=="bouclier":a.fin_figure()
 	match etat:
 		"libre":
-			var vmax:=1.65 if guide else 7.6 if court else 4.4 if am>.62 else 1.65
+			var vmax:=1.65 if guide else COURSE if court else TROT if am>.62 else 1.65
 			if P.y<-.08:vmax*=1-.45*minf(1,-P.y/.92)
 			var va_:=am>.1;var V:=(vmax*(1.0 if am>.62 or guide else am/.62)) if va_ else 0.0
 			if va_:
@@ -185,10 +187,10 @@ func maj(dt:float)->void:
 						if V<.28:va_=false;V=0
 			# la pente se sent : on monte moins vite
 			if va_ and P.x<700 and P.y<J.C.terre(P.x,P.z)+.3:var gp:Vector2=J.C.grad(P.x,P.z);V*=1-.55*clampf(gp.x*D.x+gp.y*D.z-.12,0,.7)
-			var w:=Vector2(D.x,D.z)*V;var hs:=(.23 if V>5 else .15) if va_ else .22 if vit<2.2 else .17;var ks:=1-exp(-dt*.693/hs);var cap:float=J.trait_cap if trace else J.cy if guide else atan2(D.x,D.z);var hv:=atan2(vx,vz);var dh:=angle_difference(hv,atan2(D.x,D.z));var courbe:=va_ and not guide and vit>2.6 and absf(dh)<2.2
+			var w:=Vector2(D.x,D.z)*V;var hs:=(.23 if V>4 else .15) if va_ else .22 if vit<2.2 else .17;var ks:=1-exp(-dt*.693/hs);var cap:float=J.trait_cap if trace else J.cy if guide else atan2(D.x,D.z);var hv:=atan2(vx,vz);var dh:=angle_difference(hv,atan2(D.x,D.z));var courbe:=va_ and not guide and vit>2.6 and absf(dh)<2.2
 			if courbe:
 				# lance, il decrit une courbe : plus il va vite, plus elle est large ; il ralentit un peu dedans
-				var lim:=lerpf(7.2,3.5,clampf((vit-4.4)/3.0,0,1));V*=1-.20*minf(1,absf(dh)/1.4)*clampf((vit-3.6)/3.0,0,1);var sp:=Vector2(sx,sz).length();sp+=(V-sp)*ks;var hs_:=atan2(sx,sz);hs_+=clampf(angle_difference(hs_,atan2(D.x,D.z))*(1-exp(-dt*10)),-lim*dt,lim*dt);sx=sin(hs_)*sp;sz=cos(hs_)*sp;var hw:=hv+clampf(dh,-.80,.80);w=Vector2(sin(hw),cos(hw))*V;cap=hv+clampf(dh,-.55,.55)
+				var lim:=lerpf(7.2,3.5,clampf((vit-TROT)/2.2,0,1));V*=1-.20*minf(1,absf(dh)/1.4)*clampf((vit-2.8)/2.4,0,1);var sp:=Vector2(sx,sz).length();sp+=(V-sp)*ks;var hs_:=atan2(sx,sz);hs_+=clampf(angle_difference(hs_,atan2(D.x,D.z))*(1-exp(-dt*10)),-lim*dt,lim*dt);sx=sin(hs_)*sp;sz=cos(hs_)*sp;var hw:=hv+clampf(dh,-.80,.80);w=Vector2(sin(hw),cos(hw))*V;cap=hv+clampf(dh,-.55,.55)
 			else:sx+=(w.x-sx)*ks;sz+=(w.y-sz)*ks
 			var acap:=va_ or guide or trace;vit=Vector2(vx,vz).length();var mm=p.piste.mm
 			if va_ or(vit>.5 and mm!=null)or(mm!=null and not mm.fin and vit>.22)or(mm==null and vit>1.2):
@@ -200,7 +202,7 @@ func maj(dt:float)->void:
 				al.k+=(k-al.k)*(1-exp(-dt*10));var ax:=(al.va.x*K+al.va.y*S)*al.k;var az:=(al.va.y*K-al.va.x*S)*al.k;var m:=.62 if va_ else .72;var e:=1-exp(-dt*24);var g:=Vector2(sx+(ax-sx)*m-vx,sz+(az-sz)*m-vz)*e;g=g.limit_length((23 if g.x*vx+g.y*vz<0 else 27)*dt);vx+=g.x;vz+=g.y
 				var b:=absf(dy);p.rotation.y+=al.w*dt*al.k*(.35 if acap and signf(al.w)!=signf(dy)and b>.12 else 1.0)
 				if acap:pivote(cap,14.0 if trace or guide else 2.2 if b>1.9 and vit>2.2 else 6.0 if b>1.2 else 7.5,dt)
-				al.nom="marche" if vit<2.7 else "course" if vit<5.9 else "sprint";var nv:=al.bits&~pf;pf=al.bits
+				al.nom="marche" if vit<2.7 else "course" if vit<4.4 else "sprint";var nv:=al.bits&~pf;pf=al.bits
 				if nv and vit>.5:foulee(vit)
 				tr=0
 			else:
@@ -302,7 +304,7 @@ func maj(dt:float)->void:
 		elif p.nom_sur()=="recoit" and p.sur.tenu:p.tient("")
 	var Y:=p.rotation.y;var w_:=angle_difference(y0,Y)/maxf(dt,.001);y0=Y;var l_:=sol and etat=="libre" and not guide;var ax_:=(vx-ux)/maxf(dt,.001);var az_:=(vz-uz)/maxf(dt,.001);ux=vx;uz=vz
 	if elan_<=0:var fr:=maxf(0,-(ax_*vx+az_*vz)/maxf(1,vit)) if l_ else 0.0;p.tass=minf(.12,(fr-7)*.008) if fr>7 else 0.0
-	p.penche=Vector2(clampf(-w_*vit*.011,-.24,.24),clampf((ax_*sin(Y)+az_*cos(Y))*.011+cote(minf(1,.4+vit*.2)),-.16,.20)) if l_ else Vector2.ZERO;p.ancre=1 if sol and etat not in["mort","plonge","franchit"]and not(etat=="pouvoir" and po.n=="tornade" and po.t<1.05)else 2
+	p.penche=Vector2(clampf(-w_*vit*.011,-.24,.24),clampf((ax_*sin(Y)+az_*cos(Y))*.011+cote(minf(1,.4+vit*.2))+.06*clampf((vit-TROT)/2.2,0,1),-.16,.20)) if l_ else Vector2.ZERO;p.ancre=1 if sol and etat not in["mort","plonge","franchit"]and not(etat=="pouvoir" and po.n=="tornade" and po.t<1.05)else 2
 	p.maj(dt);a.pose(dt,J.cible);po.maj(dt);vi.maj(dt)
 	var vm:=0.0
 	for d in a.d:
@@ -333,7 +335,7 @@ func franchir(D:Vector3,voulu:bool)->bool:
 		# large et bas : il pose la main et prend pied dessus
 		var q:=b+N*.62;var y1:=J.C.sol(q.x,q.z,P.y+h+.2,.3)
 		if absf(y1-P.y-h)<.3 and not J.C.pousse(Vector3(q.x,y1,q.z),.24,1.65)[1]and J.C.rayon(P+Vector3(0,h+.6,0),Vector3(q.x,P.y+h+.6,q.z),.12).is_empty():
-			var L:=Vector2(q.x-P.x,q.z-P.z).length();ft={"n":"franchit","a":P,"b":Vector3(q.x,y1,q.z),"h":h,"e":b+N*.12,"u":.62,"T":maxf(.40,L/clampf(vit,3.6,6.0)),"N":N,"v":maxf(2.8,vit*.85)};_part_franchir();return true
+			var L:=Vector2(q.x-P.x,q.z-P.z).length();ft={"n":"franchit","a":P,"b":Vector3(q.x,y1,q.z),"h":h,"e":b+N*.12,"u":.62,"T":maxf(.40,L/clampf(vit,3.0,5.5)),"N":N,"v":maxf(2.8,vit*.85)};_part_franchir();return true
 	if voulu and h>=.85:
 		var q:=b+N*.46;var y1:=J.C.sol(q.x,q.z,P.y+h+.1,.2)
 		if absf(y1-P.y-h)<.25 and not J.C.pousse(Vector3(q.x,y1,q.z),.24,1.65)[1]and J.C.rayon(P+Vector3(0,.6,0),P+Vector3(0,h+1.5,0),.1).is_empty():
@@ -357,7 +359,7 @@ func _franchit(dt:float)->void:
 func saute()->void:
 	if elan_>0:return
 	elan_=.07;p.tass=.17;p.ecrase(1.6)
-func bondit()->void:p.tass=0;vs0=7.6;va("air","saut0" if vit<1.4 else "saut3" if pf==1 else "saut2" if vit>5.6 else "saut",.10,{"force":true});p.tas.y=-1.2;J.cq.y-=.045;vy=7.6;sol=false;saut2=0;J.son("geste",pos(),.35,.8);J.fx.eau(pos(),8)
+func bondit()->void:p.tass=0;vs0=7.6;va("air","saut0" if vit<1.4 else "saut3" if pf==1 else "saut2" if vit>4.2 else "saut",.10,{"force":true});p.tas.y=-1.2;J.cq.y-=.045;vy=7.6;sol=false;saut2=0;J.son("geste",pos(),.35,.8);J.fx.eau(pos(),8)
 func gravite(dt:float)->void:
 	var P:=pos();var s:=J.C.sol(P.x,P.z,P.y,.55 if sol else .3)
 	if elan_>0:

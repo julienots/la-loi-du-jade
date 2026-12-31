@@ -1,7 +1,7 @@
 # Les Crocs Noirs : courage qui s'use, attaques annoncees, corps projetes. Animation native du moteur.
 class_name Ennemi
-const TYPES:={"sbire":{"pv":46,"dg":9,"cour":.62,"v":4.1,"geste":["e_coup","e_coup2","e_coup3"],"cad":[1.6,3.0],"ech":1.0,"lourd":false},"lame":{"pv":62,"dg":15,"cour":.75,"v":4.6,"geste":["e_lame"],"cad":[1.8,3.4],"ech":1.0,"lourd":false},"colosse":{"pv":190,"dg":24,"cour":1.1,"v":3.1,"geste":["e_coup2","e_coup"],"cad":[2.2,3.8],"ech":1.02,"lourd":true},"tireur":{"pv":38,"dg":10,"cour":.55,"v":3.8,"geste":["e_coup"],"cad":[1.9,3.1],"ech":1.0,"lourd":false,"tir":true},"chef":{"mod":"lame","pv":230,"dg":18,"cour":1.5,"v":4.9,"geste":["e_lame","e_coup3"],"cad":[1.4,2.6],"lourd":true,"ech":1.05,"nom":true},"gao":{"mod":"gao","pv":880,"dg":16,"cour":9,"v":5.4,"geste":["e_lame","coup4","coup3b","e_coup2"],"cad":[.9,1.9],"lourd":true,"ech":1.04,"nom":true,"boss":true}}
-var boss:=false;var nom:="";var inv:=0.0;var tb:=5.0;var b0:=Vector3.ZERO;var b1:=Vector3.ZERO;var pose_:=false;var nc:=0.0;var tcb:=0.0;var salve:=0;var det:=0.0;var sd:=1.0;var blq:=0.0;var pb:=Vector3.ZERO;var compte:=false;var nb:=0;var vf:=5.2
+const TYPES:={"sbire":{"pv":46,"dg":9,"cour":.62,"v":3.3,"geste":["e_coup","e_coup2","e_coup3"],"cad":[1.6,3.0],"ech":1.0,"lourd":false},"lame":{"pv":62,"dg":15,"cour":.75,"v":3.7,"geste":["e_lame"],"cad":[1.8,3.4],"ech":1.0,"lourd":false},"colosse":{"pv":190,"dg":24,"cour":1.1,"v":2.6,"geste":["e_coup2","e_coup"],"cad":[2.2,3.8],"ech":1.02,"lourd":true},"tireur":{"pv":38,"dg":10,"cour":.55,"v":3.1,"geste":["e_coup"],"cad":[1.9,3.1],"ech":1.0,"lourd":false,"tir":true},"chef":{"mod":"lame","pv":230,"dg":18,"cour":1.5,"v":3.9,"geste":["e_lame","e_coup3"],"cad":[1.4,2.6],"lourd":true,"ech":1.05,"nom":true},"gao":{"mod":"gao","pv":880,"dg":16,"cour":9,"v":4.3,"geste":["e_lame","coup4","coup3b","e_coup2"],"cad":[.9,1.9],"lourd":true,"ech":1.04,"nom":true,"boss":true}}
+var boss:=false;var nom:="";var inv:=0.0;var tb:=5.0;var b0:=Vector3.ZERO;var b1:=Vector3.ZERO;var pose_:=false;var nc:=0.0;var tcb:=0.0;var salve:=0;var det:=0.0;var sd:=1.0;var blq:=0.0;var pb:=Vector3.ZERO;var compte:=false;var nb:=0;var vf:=4.3
 var J:Jeu;var type:String;var t:Dictionary;var p:CorpsE;var pv:float;var pvm:float;var cour:float;var etat:="garde";var te:=0.0;var te2:=1.0;var vx:=0.0;var vz:=0.0;var vy:=0.0;var w:=Vector2.ZERO;var sol:=true;var vivant:=true;var cote:=1.0;var gr:Dictionary;var fini:=false;var tmort:=-1.0;var porte:=false;var rep:String;var gar:String;var ta:=-9.0;var id:=0;var choque:=false;var at:=false;var alarme:=0.0;var tc:=1.0;var im:=false;var enc:=0;var vu:=0.0
 static var nid:=0
 func _init(j:Jeu,ty:String,x:float,z:float,ry:float,g:Dictionary,y0:=INF,nm:="")->void:
@@ -16,7 +16,7 @@ func effraie(q:float)->void:
 	var ch=gr.get("chef");if ch!=null and ch!=self and ch.vivant and ch.etat!="rend":q*=.45
 	cour-=q
 	if cour<0 and etat not in["rend","fuite","vole","sol","mort","tenu"]:
-		if type!="colosse" and randf()<.55:va("fuite",["sprint","e_fuite"].pick_random(),.25);vf=randf_range(4.6,5.9)
+		if type!="colosse" and randf()<.55:va("fuite",["sprint","e_fuite"].pick_random(),.25);vf=randf_range(3.9,4.7)
 		else:va("rend","e_rend",.2)
 		if p.mail.has("arme")and p.mail.arme.visible:p.arme(false);J.son("ricochet",pos(),.35);J.fx.poussiere(pos(),3,.2)
 		J.cri("rend" if etat=="rend" else "peur",pos());J.sur_neutre(self)

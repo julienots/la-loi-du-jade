@@ -29,7 +29,7 @@ func _relache()->void:
 	pris=[]
 func _poste(a:V)->Vector3:
 	# de part et d'autre des epaules, un peu en arriere ; ils respirent, ils ne tremblent pas
-	var P:Vector3=H.pos();var Y:float=H.p.rotation.y;var S:=sin(Y);var K:=cos(Y);var g:=T*1.15+a.s*1.4;var l:float=.56+.05*sin(g*.7);var ar:float=-.16+.07*sin(g)-minf(.35,H.vit*.045);return P+Vector3(-K*a.s*l+S*ar,1.90+.07*sin(g*1.3)+.03*sin(T*3.1+a.s),S*a.s*l+K*ar)
+	var P:Vector3=H.pos();var Y:float=H.p.rotation.y;var S:=sin(Y);var K:=cos(Y);var g:=T*1.15+a.s*1.4;var l:float=.56+.05*sin(g*.7);var ar:float=-.16+.07*sin(g)-minf(.35,H.vit*.06);return P+Vector3(-K*a.s*l+S*ar,1.90+.07*sin(g*1.3)+.03*sin(T*3.1+a.s),S*a.s*l+K*ar)
 func _touches(dt:float)->void:
 	var c=J.cmd
 	if c.presse("violet"):
