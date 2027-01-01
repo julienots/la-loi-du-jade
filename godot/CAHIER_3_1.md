@@ -21,10 +21,10 @@ Rien ne change dans le modèle de Duan, sa tenue et ses dix anneaux d'or.
 - Roue des pouvoirs : appui bref, le pouvoir choisi part ; appui long, le temps ralentit et on choisit en glissant.
 - Onde : reprise, plus forte. Fouet : les dix anneaux en chaîne balaient devant lui. Rafale : ils partent un à un et percutent. Étau : un ennemi est saisi, levé, écrasé. Tornade : ils montent en spirale et emportent tout. Météores : ils retombent du ciel.
 
-## 4. Les deux anneaux violets
-- Ils ne tiennent à aucun bras. Ils flottent autour de lui, le suivent, frappent seuls et arrêtent les balles.
-- Appui bref, Singularité : ils s'emboîtent, tout est aspiré, puis tout éclate. Appui long, Rayon : ils s'alignent devant ses paumes et tirent un faisceau continu.
-- Aucun coût en énergie, seulement une recharge courte.
+## 4. Les quatre anneaux violets (repris en 3.1.3 puis 3.1.4)
+- Deux par avant-bras, juste au-dessus des cinq autres, au même écart. Une réserve à part.
+- Sans ordre, ils frappent seuls et arrêtent les balles. Le bouton Violet les prend en main : Doigt, Tracé et Pouvoir passent alors sur eux.
+- Six pouvoirs : trou noir, rayon, quatre roues, temps figé, faille, jugement. Les quatre anneaux servent dans chacun.
 
 ## 5. Preuves demandées avant livraison
 - Chaque pouvoir vu image par image, en vallée et en salle. Chaque franchissement aussi.

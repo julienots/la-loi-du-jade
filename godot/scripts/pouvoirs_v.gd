@@ -1,6 +1,6 @@
-# Les six pouvoirs des deux violets : trou noir, rayon, roues, temps fige, faille, jugement
+# Les six pouvoirs des quatre violets : trou noir, rayon, roues, temps fige, faille, jugement
 class_name PouvoirsV
-const L:=[{"n":"sing","ic":"trou","t":"Trou noir","d":"Tout est aspiré, puis rejeté","c":55.0},{"n":"rayon","ic":"rayon","t":"Rayon","d":"Dirige-le du pouce, il brûle tout","c":45.0},{"n":"roues","ic":"roues","t":"Roues","d":"Deux roues géantes qui broient et s’écrasent","c":45.0},{"n":"temps","ic":"temps","t":"Temps figé","d":"Tout s’arrête, tes coups tombent d’un bloc","c":60.0},{"n":"faille","ic":"faille","t":"Faille","d":"Tu frappes de portail en portail","c":50.0},{"n":"jugement","ic":"jugement","t":"Jugement","d":"Le ciel s’ouvre, guide la colonne du pouce","c":80.0}]
+const L:=[{"n":"sing","ic":"trou","t":"Trou noir","d":"Tout est aspiré, puis rejeté","c":55.0},{"n":"rayon","ic":"rayon","t":"Rayon","d":"Dirige-le du pouce, il brûle tout","c":45.0},{"n":"roues","ic":"roues","t":"Roues","d":"Quatre roues géantes qui broient et s’écrasent","c":45.0},{"n":"temps","ic":"temps","t":"Temps figé","d":"Tout s’arrête, tes coups tombent d’un bloc","c":60.0},{"n":"faille","ic":"faille","t":"Faille","d":"Tu frappes de portail en portail","c":50.0},{"n":"jugement","ic":"jugement","t":"Jugement","d":"Le ciel s’ouvre, guide la colonne du pouce","c":80.0}]
 const VI:=Vector3(1.4,.5,3.2)
 var v;var J;var H;var d:Array;var i:=0;var n:="";var t:=0.0;var ph:=0;var pris_:=false;var C:=Vector3.ZERO;var dir:=Vector3.FORWARD;var pris:=[];var gros:=0.0;var fr:=0.0;var dg:=0.0;var att:=0.0;var sonr:=0.0;var B_:=Vector3.ZERO;var le:=0.0;var lp:=Vector3.ZERO;var tl:=.8;var som:=0.0;var soc:=0.0
 # roues, temps, faille
@@ -73,7 +73,7 @@ func _sing()->void:
 	J.S.ton({"f":44,"f2":30,"v":.6,"d":1.9,"a":.4});J.S.bruit({"f":1600,"f2":120,"q":.7,"v":.45,"a":1.2,"d":.5});J.son("sort",P,1,.6);J.vibre(40)
 func _m_sing(dt:float)->void:
 	var T1:=.46;var T2:=2.10
-	for a in d:var g:=t*9.0;a.X=C;a.axe=Vector3(sin(g*.55+a.i*PI*.5),.35*cos(g*.4),cos(g*.55+a.i*PI*.5)).normalized();a.R_=(.62+gros*.62)*(1.0+.16*a.i);a.E_=3.6+gros*2.0
+	for a in d:var g:=t*9.0*(1 if a.j else -1);a.X=C;a.axe=Vector3(sin(g*.55+a.i*PI*.5),.35*cos(g*.4+a.i)+.3*a.k,cos(g*.55+a.i*PI*.5)).normalized();a.R_=(.62+gros*.62)*(1.0+.15*a.i);a.E_=3.6+gros*2.0-.35*a.i
 	if ph==0 and t>=T1:ph=1;v.trou.visible=true;J.son("aspire",C,1,.6);J.pu.bulle(C,3.2,.5,.09,1.0);J.pu.lueur(C,40,.5,1.0);J.secoue(.3);J.ralenti(.5,.25);J.pu.blocs(sol(C,.3),20,2.4,2.0,1.6,.9)
 	if ph==1:
 		var u:=(t-T1)/(T2-T1);gros=lerpf(gros,(1.05+.35*u+.04*sin(t*31)) if t<T2-.14 else .12,1-exp(-dt*(7.0 if t<T2-.14 else 26.0)));le=3.2*gros;lp=C
@@ -107,12 +107,12 @@ func _m_sing(dt:float)->void:
 	if ph==2 and t>T2+.30:fini_()
 # ---- rayon : il suit le pouce
 func _rayon()->void:
-	_geste("pousse",1.5,.10);tl=99;v.ray.material_override.set_shader_parameter("l",.34);for a in d:a.dur=.16;a.haut=0;a.R_=.17+.08*a.i;a.E_=2.0
+	_geste("pousse",1.5,.10);tl=99;v.ray.material_override.set_shader_parameter("l",.34);for a in d:a.dur=.16;a.haut=0;a.R_=.13+.045*a.i;a.E_=1.7+.15*a.i
 	J.S.ton({"f":70,"f2":420,"v":.35,"d":.35,"a":.1});J.S.bruit({"f":300,"f2":3000,"q":.8,"v":.3,"a":.25,"d":.15})
 func _m_rayon(dt:float)->void:
 	var fin:bool=t>2.9 or H.etat!="violet";var z:Vector3=-J.cam.global_basis.z;var Y:float=H.p.rotation.y;var f:=Vector3(sin(Y),clampf(z.y,-.6,.6),cos(Y)).normalized();var m:Vector3=(H.p.os("wrist.L")+H.p.os("wrist.R"))*.5;if ph==1:f=(B_-m).normalized()
-	for a in d:a.X=m+f*(.32+.36*a.i);a.axe=f;a.R_=(.17+.08*a.i)*(1+.07*sin(t*40))
-	if ph==0 and t>.34:ph=1;B_=m+f*4;J.son("onde",H.pos(),.9,1.5);J.secoue(.35);J.pu.bulle(d[1].x,2.4,.35,.07,1.0);J.pu.lueur(d[1].x,60,.35,1.0);J.cq-=H.po.regard()*.16;J.vibre(60)
+	for a in d:a.X=m+f*(.26+.22*a.i);a.axe=f;a.R_=(.13+.045*a.i)*(1+.07*sin(t*40-a.i*1.3));a.roule=14.0 if a.j else -14.0
+	if ph==0 and t>.34:ph=1;B_=m+f*4;J.son("onde",H.pos(),.9,1.5);J.secoue(.35);J.pu.bulle(d[3].x,2.4,.35,.07,1.0);J.pu.lueur(d[3].x,60,.35,1.0);J.cq-=H.po.regard()*.16;J.vibre(60)
 	if ph==0 and t>.26 and H.p.piste.c.nom=="pousse":H.p.joue("rayon",.12)
 	if ph==1:
 		H.inv=maxf(H.inv,.05);if H.p.fini():H.p.joue("rayon",.2,{"force":true})
@@ -120,12 +120,12 @@ func _m_rayon(dt:float)->void:
 		# une aide legere : le faisceau colle a celui qu'on regarde
 		for e in J.E:if e.vivant and e.etat!="fuite":
 			var w:Vector3=e.pos()+Vector3(0,1.1,0)-J.cam.global_position;var g:=w.angle_to(z);if w.length()<lim+3 and g<b:b=g;vise=e.pos()+Vector3(0,1.1,0)
-		var A_:Vector3=d[1].x;var D:=(vise-A_).normalized();var r2:Dictionary=J.C.rayon(A_+D*.4,A_+D*34,.04);var bout:Vector3=r2.p if r2.size() else A_+D*34;B_=bout if t<.38 else B_.lerp(bout,1-exp(-dt*16));D=(B_-A_).normalized();var lg:=A_.distance_to(B_);dg+=dt;v.ray.visible=true;le=2.6;lp=A_
+		var A_:Vector3=d[3].x;var D:=(vise-A_).normalized();var r2:Dictionary=J.C.rayon(A_+D*.4,A_+D*34,.04);var bout:Vector3=r2.p if r2.size() else A_+D*34;B_=bout if t<.38 else B_.lerp(bout,1-exp(-dt*16));D=(B_-A_).normalized();var lg:=A_.distance_to(B_);dg+=dt;v.ray.visible=true;le=2.6;lp=A_
 		var tape:=dg>=.10
 		if tape:dg-=.10
 		for e in J.E.duplicate():
 			if not e.vivant:continue
-			var P:Vector3=e.pos();var p:=Geometry3D.get_closest_point_to_segment(P+Vector3(0,1.05,0),A_,B_)
+			var P:Vector3=e.pos();var p:=Geometry3D.get_closest_point_to_segment(P+Vector3(0,1.05,0),m,B_)
 			if Vector2(p.x-P.x,p.z-P.z).length()<.66 and p.y>P.y-.2 and p.y<P.y+2.1:
 				if tape:
 					var h:=Vector3(D.x,0,D.z).normalized();e.touche(10.5*(1.6 if e.boss else 1.0),h,1.25 if e.pv<16 else 0.0,1.2,true);e.effraie(.03);J.fx.gerbe(p,5,-D,5,VI);J.compte(1)
@@ -145,7 +145,7 @@ func _ronfle(f:float,g:float)->void:
 # ---- roues : elles labourent, elles mordent, elles reviennent se fracasser l'une contre l'autre
 func _roues()->void:
 	_geste("abat",1.35);tl=.95;var P:Vector3=H.pos();var c:=dir.cross(Vector3.UP);ro_=[]
-	for a in d:a.dur=.34;a.lu=.45;a.haut=1.1;a.R_=.92;a.E_=6.5;a.X=P+dir*1.7+c*a.s*1.0+Vector3(0,1.05,0);a.axe=c;ro_.append({"p":P+dir*1.7+c*a.s*1.0,"d":(dir+c*a.s*.22).normalized(),"v":0.0,"vus":{},"y":0.0})
+	for a in d:a.dur=.34;a.lu=.45;a.haut=1.1;a.R_=.92;a.E_=6.5;var o_:Vector3=P+dir*(1.7-.7*a.k)+c*a.s*(.9+1.15*a.k);a.X=o_+Vector3(0,1.05,0);a.axe=c;ro_.append({"p":o_,"d":(dir+c*a.s*(.14+.22*a.k)).normalized(),"v":0.0,"vus":{},"y":0.0,"cib":-1})
 	J.cadre({"T":2.6,"d":1.3,"y":-.20,"p":-.02,"f":9.0,"x":.6});J.S.ton({"f":50,"f2":120,"v":.45,"d":.6});J.son("sort",P,1,.55)
 func _m_roues(dt:float)->void:
 	if ph==0:
@@ -158,32 +158,32 @@ func _m_roues(dt:float)->void:
 	if ph==1 and t>2.15:
 		ph=2;tt=0;C=M/nb if nb else (ro_[0].p+ro_[1].p)*.5;var b=null;for e in J.E:if e.vivant and(b==null or e.pos().distance_to(C)<b.pos().distance_to(C)):b=e
 		if b!=null and b.pos().distance_to(C)<9:C=b.pos()
-		C=sol(C);var w:Vector3=ro_[1].p-ro_[0].p;w.y=0;w=w.normalized() if w.length()>.4 else dir.cross(Vector3.UP);g0=w;for m in 2:ro_[m].vus.clear();J.son("geste",ro_[m].p,.8,.5)
+		C=sol(C);var w:Vector3=ro_[1].p-ro_[0].p;w.y=0;w=w.normalized() if w.length()>.4 else dir.cross(Vector3.UP);g0=w;for m in 4:ro_[m].vus.clear();J.son("geste",ro_[m].p,.8,.5)
 	if ph==2:tt+=dt
-	for m in 2:
+	for m in 4:
 		var a=d[m];var o:Dictionary=ro_[m];o.v=minf(13.0,o.v+dt*(26 if ph==1 else 34));var but=null
 		if ph==1:
-			var bs:=1e9
+			var bs:=1e9;o.cib=-1
 			for e in J.E:if e.vivant and e.etat not in["fuite","rend"]and float(o.vus.get(e.id,-9))+.9<t:
-				var w:Vector3=e.pos()-o.p;w.y=0;var l:=w.length();var sc:=l-w.normalized().dot(o.d)*3
-				if l<15 and sc<bs and J.voit(o.p,e.pos()):bs=sc;but=w
-			if but==null and t>1.0:but=(H.pos() as Vector3)+Vector3(cos(t*1.6+m*PI),0,sin(t*1.6+m*PI))*5-o.p
+				var w:Vector3=e.pos()-o.p;w.y=0;var l:=w.length();var sc:=l-w.normalized().dot(o.d)*3;for z in 4:if z!=m and ro_[z].cib==e.id:sc+=5
+				if l<15 and sc<bs and J.voit(o.p,e.pos()):bs=sc;but=w;o.cib=e.id
+			if but==null and t>1.0:but=(H.pos() as Vector3)+Vector3(cos(t*1.6+m*PI*.5),0,sin(t*1.6+m*PI*.5))*5-o.p
 		else:
-			# elles s'ecartent, puis foncent l'une sur l'autre
-			var cote:=C+g0*(4.6 if m else -4.6);but=(cote if tt<.42 else C)-o.p
+			# elles s'ecartent en croix, puis foncent toutes au centre
+			var cote:Vector3=C+(g0 if m<2 else g0.cross(Vector3.UP))*(4.6 if m%2 else -4.6);but=(cote if tt<.42 else C)-o.p
 		if but!=null:but.y=0;if but.length()>.05:o.d=(o.d as Vector3).slerp((but as Vector3).normalized(),1-exp(-dt*(5.5 if ph==1 else 11.0))).normalized() if (o.d as Vector3).dot(but.normalized())>-.98 else (o.d as Vector3).rotated(Vector3.UP,.2)
-		o.d.y=0;o.d=(o.d as Vector3).normalized();var pas:float=o.v*dt*(1.25 if ph==2 and tt>.42 else 1.0);var z:Array=J.C.pousse(o.p+o.d*pas,.5,1.2);if z[1]:o.d=(o.d as Vector3).rotated(Vector3.UP,dt*7*(1 if m else -1));J.casse(o.p,1.4,60*dt)
+		o.d.y=0;o.d=(o.d as Vector3).normalized();var pas:float=o.v*dt*(1.25 if ph==2 and tt>.42 else 1.0);var z:Array=J.C.pousse(o.p+o.d*pas,.5,1.2);if z[1]:o.d=(o.d as Vector3).rotated(Vector3.UP,dt*7*(1 if m%2 else -1));J.casse(o.p,1.4,60*dt)
 		var np:Vector3=z[0];np.y=J.C.sol(np.x,np.z,o.p.y+1.0,.6);np.y=lerpf(o.p.y,np.y,1-exp(-dt*16));o.p=np;var ax:=(o.d as Vector3).cross(Vector3.UP).normalized();var pen:=ax.rotated(o.d,(.12+.05*sin(t*9))*a.s);a.dur=.10;a.haut=0;a.X=o.p+Vector3(0,a.r+a.ech*.016-.06,0);a.axe=pen;a.roule=-o.v/maxf(.3,a.r)
-		if randf()<dt*46:J.fx.un(o.p-o.d*.5+Vector3(0,.1,0),-o.d*randf_range(3,7)+Vector3(randf()-.5,randf_range(2,5),randf()-.5)*1.4,.6,randf_range(.010,.022),0,VI,7)
-		if randf()<dt*26:J.fx.un(o.p-o.d*.6+Vector3(0,.15,0),-o.d*2+Vector3(0,randf_range(.8,2.2),0),randf_range(.7,1.2),randf_range(.18,.36),1,Vector3(.115,.108,.11),-.4)
+		if randf()<dt*28:J.fx.un(o.p-o.d*.5+Vector3(0,.1,0),-o.d*randf_range(3,7)+Vector3(randf()-.5,randf_range(2,5),randf()-.5)*1.4,.6,randf_range(.010,.022),0,VI,7)
+		if randf()<dt*15:J.fx.un(o.p-o.d*.6+Vector3(0,.15,0),-o.d*2+Vector3(0,randf_range(.8,2.2),0),randf_range(.7,1.2),randf_range(.18,.36),1,Vector3(.115,.108,.11),-.4)
 		if randf()<dt*9:J.pu.arc(o.p+Vector3(0,.05,0),o.p+Vector3(randf()-.5,.05,randf()-.5)*2.6,.14,1.3,1.0)
-		o.y+=pas;if o.y>1.5:o.y=0.0;J.pu.fissure(o.p,.95,6,1.0);J.pu.blocs(o.p,2,.3,4,0,.7);J.herbe_onde(o.p,2.2)
+		o.y+=pas;if o.y>2.3:o.y=0.0;J.pu.fissure(o.p,.95,6,1.0);J.pu.blocs(o.p,2,.3,4,0,.7);J.herbe_onde(o.p,2.2)
 		for e in J.E.duplicate():
 			if not e.vivant or float(o.vus.get(e.id,-9))+.9>t:continue
 			var w:Vector3=e.pos()-o.p;if absf(w.y)>2:continue
 			w.y=0;if w.length()<1.05:
-				o.vus[e.id]=t;var D:=((o.d as Vector3)*.7+w.normalized()*.5).normalized();e.touche(38+J.am("onde")*4,D,1.3,1.7,true);e.effraie(.15);var c:Vector3=e.pos()+Vector3(0,1,0);J.fx.gerbe(c,16,D,8,VI);J.pu.bulle(c,1.8,.28,.06,1.0);J.pu.lueur(c,34,.24,1.0);J.son("coup",c,1,.7);J.son("ricochet",c,.6,.6);J.gel=maxf(J.gel,.04);J.secoue(.2);J.vibre(35);J.compte(1)
-	J.secoue(.045);le=1.6;lp=(d[0].x+d[1].x)*.5;_ronfle(240,58)
+				o.vus[e.id]=t;var D:=((o.d as Vector3)*.7+w.normalized()*.5).normalized();e.touche(24+J.am("onde")*3,D,1.3,1.7,true);e.effraie(.15);var c:Vector3=e.pos()+Vector3(0,1,0);J.fx.gerbe(c,16,D,8,VI);J.pu.bulle(c,1.8,.28,.06,1.0);J.pu.lueur(c,34,.24,1.0);J.son("coup",c,1,.7);J.son("ricochet",c,.6,.6);J.gel=maxf(J.gel,.04);J.secoue(.2);J.vibre(35);J.compte(1)
+	J.secoue(.045);le=1.6;lp=(d[0].x+d[1].x+d[2].x+d[3].x)*.25;_ronfle(240,58)
 	if ph==2 and tt>.42 and((ro_[0].p as Vector3).distance_to(ro_[1].p)<1.3 or tt>1.5):
 		var c:Vector3=((ro_[0].p+ro_[1].p)*.5 as Vector3)+Vector3(0,1,0);_souffle(c,.95);J.casse(c,4,80);_blesse(c-Vector3(0,1,0),4.8,86+J.am("onde")*8,1.7,2.3,.3);J.son("ricochet",c,1.2,.45);fini_();for a in d:a.v=Vector3(randf()-.5,1.4,randf()-.5)*9
 # ---- temps fige : rien ne bouge sauf lui ; les coups s'accumulent et tombent ensemble
@@ -219,7 +219,7 @@ func _m_temps(dt:float)->void:
 	if ph==1:
 		R=lerpf(R,9.0,1-exp(-dt*7));tt+=dt;le=.9;lp=C+Vector3(0,3.2,0)
 		for a in d:
-			var g:=t*(.62 if a.i else -.48);a.dur=.5 if t<1.2 else .01;a.haut=0;a.X=C+Vector3(0,.4 if a.i else .3,0);a.R_=R*(.985 if a.i else .93);a.E_=3.0;a.lu=1.15;a.axe=Vector3(sin(g)*.9,.42,cos(g)*.9).normalized();a.av=.0;a.roule=1.4
+			var g:float=t*[-.48,.62,-.34,.40][a.i]+a.k*PI*.5;a.dur=.5 if t<1.2 else .01;a.haut=0;a.X=C+Vector3(0,.3+.05*a.i,0);a.R_=R*(.925+.02*a.i);a.E_=3.0;a.lu=1.15;a.axe=Vector3(sin(g)*.9,.42+.5*a.k,cos(g)*.9).normalized();a.av=.0;a.roule=1.4
 		if fmod(t,.5)<dt:J.S.ton({"f":1180 if fmod(t,1.0)<.5 else 880,"f2":700,"v":.10,"d":.07})
 		if randf()<dt*16:var a:=randf()*TAU;var r:=randf()*R;J.fx.un(C+Vector3(cos(a)*r,randf_range(.2,3),sin(a)*r),Vector3.ZERO,1.4,randf_range(.010,.020),0,VI,0)
 		for e in J.E:if e.vivant and not e.boss and e.la_()and dans(e.pos()):_gel(e)
@@ -322,7 +322,7 @@ func _m_jugement(dt:float)->void:
 		C=sol(Vector3(x.x,C.y,x.z),1.5);g0.y=lerpf(g0.y,H.po.plafond(C,8.6)-.5,1-exp(-dt*6));var oc:=angle_difference(J.cy,atan2(C.x-P.x,C.z-P.z));if absf(oc)>.16:J.cy+=(oc-signf(oc)*.16)*(1-exp(-dt*2.6))
 	var ht:Vector3=C+g0
 	for a in d:
-		var g:=t*(1.5 if a.i else -2.2);a.X=ht+Vector3(0,-.55*a.i,0);a.R_=(1.9 if a.i else 3.1)*smoothstep(.2,1.0,t);a.E_=7.5 if a.i else 9.5;a.axe=Vector3(sin(g)*.10,1,cos(g)*.10).normalized();a.roule=3.2 if a.i else -2.2
+		var rg:int=[1,2,0,3][a.i];var g:float=t*[1.1,-2.2,1.5,-3.0][rg]+rg;a.X=ht+Vector3(0,-.46*rg,0);a.R_=[4.1,3.0,1.95,1.1][rg]*smoothstep(.2+.08*rg,1.0,t);a.E_=[9.5,8.5,7.0,5.0][rg];a.axe=Vector3(sin(g)*.10,1,cos(g)*.10).normalized();a.roule=[1.6,-2.2,3.2,-4.6][rg]
 		if t>.9:a.dur=.01
 	le=1.2*smoothstep(.3,1,t)+(3.4 if ph==1 else 0.0);lp=C+Vector3(0,2.2,0)
 	if ph==0:
@@ -348,7 +348,7 @@ func _m_jugement(dt:float)->void:
 			ph=2;tt=0;v.ray.visible=true;H.p.joue("abat",.08,{"force":true,"vit":1.5});for a in d:a.o=a.x;a.t=0
 	if ph==2:
 		# les couronnes tombent
-		tt+=dt;att*=exp(-dt*10);var u:=clampf(tt/.34,0,1);for a in d:a.dur=.34;a.haut=0;a.X=C+Vector3(0,.5,0);a.R_=lerpf(3.0,1.1,u)
+		tt+=dt;att*=exp(-dt*10);var u:=clampf(tt/.34,0,1);for a in d:a.dur=.34;a.haut=0;a.X=C+Vector3(0,.5,0);a.R_=lerpf(3.0,1.1,u)+.28*a.i
 		if u>=1:
 			_souffle(C+Vector3(0,.8,0),1.15,1.1);_blesse(C,6.2,96+J.am("onde")*8,1.8,2.6,.45);J.casse(C,5,120);soc=0;ph=3;tt=0
 	elif ph==3:
@@ -363,6 +363,8 @@ func maj(dt:float)->void:
 	var tr:MeshInstance3D=v.trou
 	if tr.visible:tr.position=C;tr.scale=Vector3.ONE*maxf(.05,gros*2.1);tr.material_override.set_shader_parameter("f",smoothstep(.05,.5,gros));tr.material_override.set_shader_parameter("k",clampf(t-1.4,0,1))
 	som+=(soc-som)*(1-exp(-dt*(4.0 if soc>som else 6.0)))
+	if n=="faille":
+		for m in 2:var a=d[m];var b=d[m+2];b.X=a.x;b.dur=.22;b.haut=0;b.axe=(a.axe+Vector3(sin(t*5+m),cos(t*4),cos(t*5+m))*.07).normalized();b.R_=a.R_*1.16+.02;b.E_=a.E_*.72;b.roule=-11
 	for m in 2:
 		po_[m]+=(float(poc[m])-po_[m])*(1-exp(-dt*16));var p:MeshInstance3D=v.por[m];p.visible=po_[m]>.02
 		if p.visible:var a=d[m];p.transform=Transform3D(Basis(Corps.vers(Vector3.BACK,a.q*Vector3.UP)).scaled(Vector3.ONE*maxf(.01,a.r*1.02*po_[m])),a.x);p.material_override.set_shader_parameter("f",po_[m])

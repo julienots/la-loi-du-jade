@@ -78,12 +78,12 @@ func _jeu(u:float,s:Vector2,c:Vector2)->void:
 		if a>.01:for i in 10:
 			var f:=1.0 if J.dragon.on else clampf(H.rage/10-i,0,1);var p:=Vector2(x+(9+i*22)*u,86*u);draw_arc(p,7*u,0,TAU,24,Color(.04,.03,.03,.7*a),3.4*u,true);draw_arc(p,7*u,0,TAU,24,Color(IV,.28*a),2.2*u,true);var b:=.5+.5*sin(J.t*7-i*.7) if pl else 0.0
 			if f>0:draw_arc(p,7*u,-PI/2,-PI/2+TAU*f,24,Color(1,.63+.3*b,.19+.55*b,a),3.2*u,true)
-		# les deux violets : leur propre reserve
+		# les quatre violets : leur propre reserve
 		if H.vi.vu>.02:
 			var av:float=maxf(vis,.55)*H.vi.vu;var fv:float=H.vi.jauge/100.0
-			if H.viol:for i in 2:draw_circle(Vector2(x+(262+i*17)*u,86*u),7.5*u,Color(.55,.28,1.0,.5*av),true,-1,true)
-			for i in 2:var p:=Vector2(x+(262+i*17)*u,86*u);draw_arc(p,11*u,0,TAU,30,Color(.04,.03,.05,.7*av),4.2*u,true);draw_arc(p,11*u,0,TAU,30,Color(IV,.22*av),2.4*u,true);if fv>0:draw_arc(p,11*u,-PI/2,-PI/2+TAU*fv,30,Color(.70,.42,1.0,av*(1.0 if fv*100>=H.vi.pv.cout() else .55)),3.6*u,true)
-		if H.rage>=100 and not tact:txt("R  Dragon",Vector2(x+306*u,92*u),int(19*u),OR)
+			if H.viol:for i in 4:draw_circle(Vector2(x+(259+i*17)*u,86*u),5.5*u,Color(.55,.28,1.0,.5*av),true,-1,true)
+			for i in 4:var p:=Vector2(x+(259+i*17)*u,86*u);draw_arc(p,8.5*u,0,TAU,30,Color(.04,.03,.05,.7*av),3.8*u,true);draw_arc(p,8.5*u,0,TAU,30,Color(IV,.22*av),2.4*u,true);if fv>0:draw_arc(p,8.5*u,-PI/2,-PI/2+TAU*fv,30,Color(.70,.42,1.0,av*(1.0 if fv*100>=H.vi.pv.cout() else .55)),3.0*u,true)
+		if H.rage>=100 and not tact:txt("R  Dragon",Vector2(x+334*u,92*u),int(19*u),OR)
 	if J.reg.get("mesure",false):
 		txt("%d img/s"%roundi(J.img),Vector2(x,130*u),int(22*u),Color(.55,.95,.6) if J.img>=54 else Color(1,.8,.4) if J.img>=40 else Color(1,.45,.35));txt("pire %d ms   carte %.1f   calcul %.1f   finesse %d %%   palier %d"%[roundi(J.pire),J.mg,J.mc,roundi(get_viewport().scaling_3d_scale*100),J.niveau],Vector2(x,154*u),int(17*u),Color(1,1,1,.85))
 	var pz:=Vector2(s.x-50*u,50*u);draw_circle(pz,25*u,Color(.05,.04,.045,.42),true,-1,true);for k in[-1,1]:draw_rect(Rect2(pz.x+k*6*u-2.2*u,pz.y-9*u,4.4*u,18*u),Color(IV,.85))

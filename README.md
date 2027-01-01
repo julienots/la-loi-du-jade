@@ -12,7 +12,7 @@ Version 2.2. Android 8 ou plus, en paysage, sans connexion.
 
 ## Dossiers
 
-- `godot/` : la version Godot 4.8, jeu complet (3.1.3) (voir `godot/CAHIER.md` et `godot/CAHIER_3_1.md`). Ouvrir le dossier dans Godot, ou `godot --path godot`.
+- `godot/` : la version Godot 4.8, jeu complet (3.1.4) (voir `godot/CAHIER.md` et `godot/CAHIER_3_1.md`). Ouvrir le dossier dans Godot, ou `godot --path godot`.
 - `web/` : le jeu (JavaScript, three.js, WebGL2) et ses données dans `web/data/`
 - `src/` : scripts Blender et Python qui fabriquent personnages, bâtiments, gestes et textures
 - `textures/` : textures sources
