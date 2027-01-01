@@ -53,6 +53,7 @@ func joue(nm:String,fondu:=.18,o:={})->Dictionary:
 static func boucle_de(n:String)->bool:
 	for m in["repos","plane","genou","pleure","recoit","vise","peur","rend","parle","calme"]:if n.contains(m):return true
 	return n=="tient"or n=="rayon"or n.ends_with("garde")or n.ends_with("garde2")or n.ends_with("doigt")or n.begins_with("air")
+var mou:=0.0
 func en_allure()->Allure:
 	if al==null:al=Allure.new(self)
 	if piste.mm!=al:al.entre();piste={"c":Base.clips.marche,"mm":al,"t":0.0,"vit":1.0,"boucle":true}
@@ -79,7 +80,13 @@ func _pose(A:Array[Quaternion],avn:=0.0)->Vector3:
 	if a!=null:
 		var b:PackedVector4Array=Base.clips.marche.q
 		if avn==0.0:
-			for j in n:var v:=b[j];A[j]=Quaternion(v.x,v.y,v.z,v.w)
+			# en marchant les mains sont ouvertes et molles, elles se ferment quand il court ou se bat
+			var o_:PackedVector4Array=Base.clips.p_marche.q;var o2:PackedVector4Array=Base.clips.calme.q
+			for j in n:
+				var v:=b[j]
+				if mou>.01:
+					var w:=o_[j].lerp(o2[j] if o_[j].dot(o2[j])>=0 else -o2[j],.55);v=v.lerp(w if v.dot(w)>=0 else -w,mou).normalized()
+				A[j]=Quaternion(v.x,v.y,v.z,v.w)
 		var u:=minf(.999,a.f-a.i0+avn*30);var i:=a.i0;var j2:=Base.suiv(i);var aq:=Base.aq;var ao:=Base.aos;var am:=Base.ami
 		for q in ao.size():
 			var t:PackedVector4Array=aq[am[q] if a.m else q];var x:=t[i];var y:=t[j2];var v:=x.lerp(-y if x.dot(y)<0 else y,u).normalized()

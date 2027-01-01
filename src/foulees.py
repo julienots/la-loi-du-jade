@@ -1,4 +1,4 @@
-"""Foulees humaines : un trot a 3,3 m/s et une course a 5,5 m/s, ajoutes a la base des deplacements (sans refaire le reste)
+"""Foulees humaines : deux marches, un trot a 3,3 m/s et une course a 5,5 m/s, ajoutes a la base des deplacements (sans refaire le reste)
 trot : footing capte ; course : melange en phase entre la course a 4,2 m/s et le sprint a 7,2 m/s."""
 import pickle
 from allure import *
@@ -15,6 +15,12 @@ if __name__=='__main__':
     T=(L[:-1],t['d'][:-1],t['K'][:-1],t['v'])
     a,b=G['course'],G['sprint'];w=.44;v=a['v']*(1-w)+b['v']*w;na,nb_=len(a['L'])-1,len(b['L'])-1;n=int(round(na*(1-w)+nb_*w));La,da=phase(a,n);Lb,db=phase(b,n);L=mel(La.reshape(-1,3,3),Lb.reshape(-1,3,3),np.full(n*NO,w)).reshape(n,NO,3,3);C=finit(L,da*(1-w)+db*w,v)+(v,)
     B=[]
+    # marche : un homme detendu, pieds a largeur de hanches, bras qui pendent (la prise 07_01 marchait au pas)
+    for nom,pr,a,b in(('marche_h','16_47',2,112),('flane_h','16_15',2,112)):
+        t=releve(boucle(pr,a,b,24,44,fond=6,vit='av',main=('souple','souple')),.6);L=serre(t['L'],9.,9.,6.);B0=(L[:-1],np.asarray(t['d'])[:-1],t['K'][:-1],t['v'])
+        L,d,K,v=B0;e=redos(G['marche']['L'],0)[0]-redos(L,0)[0];L=L.copy()
+        for o,k in(('spine04',.4),('spine02',.6)): L[:,IB[o]]=Ro.from_euler('x',e*k,degrees=True).as_matrix()@L[:,IB[o]]
+        print(f"{nom} {len(L)} images, {v:.2f} m/s, {60/len(L):.2f} pas/s, appuis {K.mean(0)}");B.append((nom,)+racine(L,d,K,30,True,(0,v))[:4]+(K,0))
     for nom,(L,d,K,v) in(('trot_h',T),('course_h',C)):
         print(f"{nom} {len(L)} images, {v:.2f} m/s, {60/len(L):.2f} pas/s, foulee {v*len(L)/60:.2f} m, appuis {K.mean(0)}, bassin {d[:,1].min():.3f}..{d[:,1].max():.3f}");B.append((nom,)+racine(L,d,K,30,True,(0,v))[:4]+(K,1))
     ref=redos(G['course']['L'],0)[0]
@@ -29,5 +35,5 @@ if __name__=='__main__':
     for nom,L,d,v,w,K,sty in B:
         q=q_(L)[:,OSA]
         for t in range(1,len(q)): s=(q[t]*q[t-1]).sum(1)<0;q[t][s]*=-1
-        q0+=np.round(q*32767).astype('<i2').tobytes();ra+=np.concatenate([d,v,w[:,None],(K[:,0]+2*K[:,1])[:,None]],1).astype('<f4').tobytes();h['seg'].append([nom,F,len(q),1 if nom.endswith('_h') else 0,1]);F+=len(q)
+        q0+=np.round(q*32767).astype('<i2').tobytes();ra+=np.concatenate([d,v,w[:,None],(K[:,0]+2*K[:,1])[:,None]],1).astype('<f4').tobytes();h['seg'].append([nom,F,len(q),1 if nom.endswith('_h') else 0,sty]);F+=len(q)
     h['n']=F;h['r']=len(q0);open(D+'allure.bin','wb').write(q0+ra);json.dump(h,open(D+'allure.json','w'),separators=(',',':'));print('base',N,'->',F)

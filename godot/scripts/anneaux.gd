@@ -119,9 +119,10 @@ func coupe()->void:
 	for a in d:
 		if a.etat=="part":a.etat="bras"
 		elif a.etat!="bras":_rentre(a)
-func _sur(s:float)->Array:
+func _sur(s:float)->Array:return sur_(tc,s,ra.R.K)
+static func sur_(tc,s:float,x0:Vector3)->Array:
 	var P:PackedVector3Array=tc.P;var A_:PackedFloat32Array=tc.A;var n:=P.size()
-	if n<2:return[P[0] if n else ra.R.K,Vector3.BACK]
+	if n<2:return[P[0] if n else x0,Vector3.BACK]
 	if s>tc.L and tc.fin:s=fmod(s,tc.L) if tc.tours else tc.L
 	s=clampf(s,0,tc.L);var b:=clampi(A_.bsearch(s,false),1,n-1);var a:=b-1;var u:=(s-A_[a])/maxf(1e-6,A_[b]-A_[a]);var p0:=P[maxi(0,a-1)];var p3:=P[mini(n-1,b+1)]
 	var x:=P[a].cubic_interpolate(P[b],p0,p3,u);var y:=P[a].cubic_interpolate(P[b],p0,p3,minf(1,u+.05))-P[a].cubic_interpolate(P[b],p0,p3,maxf(0,u-.05));return[x,y.normalized() if y.length_squared()>1e-9 else Vector3.BACK]

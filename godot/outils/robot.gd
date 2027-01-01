@@ -168,7 +168,7 @@ func suite()->void:
 			elif e[1]=="P5":J.H.po.choisit(5);J.H.tO=.25
 			else:J.cmd._met(e[1],e[2])
 		J.pas_(1/60.0)
-		if i%9==0:print("%.2f %s po=%s %.2f vi=%s %.2f tapp %.2f rl %.2f combat %s file %d pluie %d libre %s vu %.2f sol %s"%[t,J.H.etat,J.H.po.n,J.H.po.t,J.H.vi.n,J.H.vi.t,J.H.vi.tapp,J.rl,J.combat,J.H.po.file.size(),J.H.po.pluie.size(),J.libre,J.H.vi.vu,J.H.sol])
+		if i%9==0:print("%.2f %s po=%s %.2f vi=%s %.2f jauge %.2f rl %.2f combat %s file %d pluie %d libre %s vu %.2f sol %s"%[t,J.H.etat,J.H.po.n,J.H.po.t,J.H.vi.n,J.H.vi.t,J.H.vi.jauge,J.rl,J.combat,J.H.po.file.size(),J.H.po.pluie.size(),J.libre,J.H.vi.vu,J.H.sol])
 func murets()->void:
 	# tous les obstacles a enjamber ou gravir du village : on essaie chacun, a pied et lance
 	paix();J.reg.suit=false;var vus:={};var R:={"franchit":0,"hisse":0,"saut":0,"rien":0};var fou:=0;var ex:=[];var n:=0

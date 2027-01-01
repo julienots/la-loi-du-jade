@@ -22,7 +22,7 @@ func effraie(q:float)->void:
 		J.cri("rend" if etat=="rend" else "peur",pos());J.sur_neutre(self)
 func touche(dg:float,dir:Vector3,fort:=0.0,h:=0.0,anneau:=false)->bool:
 	if not vivant:return false
-	gr.alerte=true
+	gr.alerte=true;if J.H.vi.pv.garde(self,dg,dir,fort,h):return true
 	if anneau and t.lourd:dg*=.22 if boss else .65
 	if boss and inv<=0 and not anneau:
 		if J.t-tcb>1.4:nc=0

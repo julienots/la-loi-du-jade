@@ -12,8 +12,12 @@ func _ready():
 		if c!=der:print("%7.1f  %s  fronts %d pages %d echos %d"%[J.t-F.t0,c,J.sauve_.fronts.size(),J.sauve_.pages.size(),J.sauve_.echos]);der=c;tp=J.t
 		if J.hist.etape==5 and J.t-tp>30:print("HISTOIRE FINIE");break
 		if J.combat and J.libre and im%200==0:J.H.en=maxf(J.H.en,60);J.cmd.num=(im/200)%6;pv[J.cmd.num]=pv.get(J.cmd.num,0)+1
-		if J.combat and im%500==100:J.cmd._met("violet",true);pv.v=pv.get("v",0)+1
-		if im%500==(103 if (im/500)%2 else 190):J.cmd._met("violet",false)
+		# une fois sur deux il prend les violets en main : doigt, trait ou un des six pouvoirs
+		if J.combat and im%500==100 and not J.H.viol:J.cmd._met("violet",true)
+		if im%500==110:J.cmd._met("violet",false)
+		if J.combat and J.H.viol and im%500 in[130,330]:J.H.vi.jauge=100;J.cmd.num=(im/250)%6;pv["v%d"%J.cmd.num]=pv.get("v%d"%J.cmd.num,0)+1
+		if im%500==480 and J.H.viol:J.cmd._met("violet",true)
+		if im%500==490:J.cmd._met("violet",false)
 		F.robot(1/60.0);var a:=Time.get_ticks_usec();J.pas_(1/60.0);var d:=(Time.get_ticks_usec()-a)/1000.0;mx=maxf(mx,d);som+=d;im+=1
 		if J.menus.get_child_count()>0 and J.pause_choix:J.menus.repond.emit(int(OS.get_environment("CHOIX")));await get_tree().process_frame
 		if im%8==0:await get_tree().process_frame

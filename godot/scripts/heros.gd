@@ -4,10 +4,10 @@ const COUPS:=["coup1","coup2","coup1b","coup2b","coup5","coup6","coup7","coup8",
 const DEG:=[0,17,17,20,30]
 var J:Jeu;var p:Corps;var a:Anneaux;var vx:=0.0;var vz:=0.0;var vy:=0.0;var sx:=0.0;var sz:=0.0;var vit:=0.0;var etat:="libre";var te:=0.0;var sol:=true;var pv:=120.0;var pvm:=120.0;var en:=100.0;var enm:=100.0;var inv:=0.0;var combo:=0;var dernier:=9.0;var guide:=false;var tG:=0.0;var parti:=false;var r:=.34
 var cib=null
-# un homme qui trotte fait 12 km/h, un homme qui court fort 20 km/h ; les captures sont a ces allures
-const TROT:=3.3;const COURSE:=5.5
+# un homme qui marche fait 5 km/h, qui trotte 12, un homme qui court fort 20 km/h ; les captures sont a ces allures
+const MARCHE:=1.38;const TROT:=3.2;const COURSE:=5.5
 var ex=null
-var imp:=.2;var por:=1.2;var tou:="wrist.R";var porte:=false;var vus:=[];var saut2:=0;var tl:=0.0;var tS:=0.0;var tE:=0.0;var tO:=0.0;var tamp:=0.0;var tB:=0.0;var roule:=false;var elan_:=0.0;var vs0:=7.6;var planant:=false;var grimpe:=false;var tg:=0.0;var tr:=0.0;var na:=0;var pf:=0;var cp:=1.0;var y0:=0.0;var ux:=0.0;var uz:=0.0;var repos:=0.0;var sang:=0.0;var trace:=false;var arme_:=true;var rage:=0.0;var dit_:=false;var po:Pouvoirs;var vi:Violets;var ft:={}
+var imp:=.2;var por:=1.2;var tou:="wrist.R";var porte:=false;var vus:=[];var saut2:=0;var tl:=0.0;var tS:=0.0;var tE:=0.0;var tO:=0.0;var tamp:=0.0;var tB:=0.0;var roule:=false;var elan_:=0.0;var vs0:=7.6;var planant:=false;var grimpe:=false;var tg:=0.0;var tr:=0.0;var na:=0;var pf:=0;var cp:=1.0;var y0:=0.0;var ux:=0.0;var uz:=0.0;var repos:=0.0;var sang:=0.0;var trace:=false;var arme_:=true;var rage:=0.0;var dit_:=false;var po:Pouvoirs;var vi:Violets;var viol:=false;var ft:={}
 func _init(j:Jeu)->void:
 	J=j;p=Corps.new("duan");J.add_child(p);p.solf=func(x,z,y):return J.C.sol(x,z,y,.34)
 	p.joue("repos",0);p.maj(0);a=Anneaux.new(p);J.add_child(a);a.pose(0,Vector3.ZERO)
@@ -25,9 +25,17 @@ func _init(j:Jeu)->void:
 	a.trace_finie.connect(func():J.trait_fini())
 	po=Pouvoirs.new(self)
 func pos()->Vector3:return p.position
+# les anneaux qu'il a en main : les dix, ou les deux violets ; chacun sa reserve
+func ob():return vi if viol else a
+func pou():return vi.pv if viol else po
+func res()->float:return vi.jauge if viol else en
+func paie(x:float)->void:
+	if viol:vi.jauge=maxf(0,vi.jauge-x)
+	else:en=maxf(0,en-x)
+func place_(x:Vector3,ry:float)->void:p.position=x;p.rotation.y=ry;p.pinit=false;y0=ry;vx=0;vz=0;vy=0
 func place(x:Vector3,ry:=0.0)->void:
 	p.position=x;p.rotation.y=ry;vx=0;vz=0;vy=0;p.pinit=false;y0=ry;p.bras=0;if etat in["franchit","pouvoir","violet"]:va("libre")
-	ft={};po.vide();p.main("L",Vector3.ZERO,0);p.main("R",Vector3.ZERO,0);if guide or a.guide or a.tc!=null:guide=false;a.tout_bras();p.sur=null
+	ft={};po.vide();p.main("L",Vector3.ZERO,0);p.main("R",Vector3.ZERO,0);if guide or a.guide or a.tc!=null or vi!=null and vi.tc!=null:guide=false;trace=false;a.tout_bras();p.sur=null
 	if vi!=null:vi.vide();vi.place()
 func armer(v:bool)->void:arme_=v;a.visible=v
 func stop()->void:arret();sx=0;sz=0;vit=0
@@ -93,11 +101,12 @@ func souffle(R:float,dg:float,f:=1.0)->void:
 func debut_guide()->void:
 	if not arme_ or J.dragon.on or trace:return
 	J.trait_coupe()
-	if en<8:J.vide();return
+	if res()<8:J.vide();return
 	guide=true;tG=0;parti=false;p.couche("doigt_lance",.14)
 func lache_guide()->void:
 	guide=false;p.tient("")
 	if a.guide:a.rappel()
+	if vi.guide:vi.rappel()
 func blesse(dg:float,dir:Vector3,src)->int:
 	if etat=="mort":return 0
 	if inv>0:
@@ -145,7 +154,8 @@ func maj(dt:float)->void:
 	if sol and etat!="mort" and not trace:
 		if tE>0 and(annul or etat=="coup" or(etat=="touche" and te>.12))and etat!="esquive":tE=0;esquive()
 		elif annul and arme_ and rage>=100 and J.libre and c.presse("dragon"):dragon()
-		elif annul and tO>0 and arme_ and not guide and not vi.occupe():tO=0;po.lance()
+		elif tO>0 and arme_ and viol and vi.n!="":tO=0;vi.pv.lance()
+		elif annul and tO>0 and arme_ and not guide and not vi.occupe():tO=0;pou().lance()
 		elif annul and tamp>0 and not guide:
 			tamp=0
 			if J.a_finir!=null:execute(J.a_finir)
@@ -175,9 +185,9 @@ func maj(dt:float)->void:
 	elif fn=="bouclier":a.fin_figure()
 	match etat:
 		"libre":
-			var vmax:=1.65 if guide else COURSE if court else TROT if am>.62 else 1.65
+			var al_:int=0 if guide else 2 if court else 1 if c.pas_==1 or(J.combat and am>.8) else 0;var vmax:float=[MARCHE,TROT,COURSE][al_]
 			if P.y<-.08:vmax*=1-.45*minf(1,-P.y/.92)
-			var va_:=am>.1;var V:=(vmax*(1.0 if am>.62 or guide else am/.62)) if va_ else 0.0
+			var va_:=am>.1;var V:=(vmax*(1.0 if al_ else clampf(.62+(am-.2)*.6,.62,1.0))) if va_ else 0.0
 			if va_:
 				var t:=J.C.rayon(P+Vector3(0,.95,0),P+Vector3(D.x*1.1,.95,D.z*1.1))
 				if t.size()and absf(t.n.y)<.4:
@@ -202,7 +212,7 @@ func maj(dt:float)->void:
 				al.k+=(k-al.k)*(1-exp(-dt*10));var ax:=(al.va.x*K+al.va.y*S)*al.k;var az:=(al.va.y*K-al.va.x*S)*al.k;var m:=.62 if va_ else .72;var e:=1-exp(-dt*24);var g:=Vector2(sx+(ax-sx)*m-vx,sz+(az-sz)*m-vz)*e;g=g.limit_length((23 if g.x*vx+g.y*vz<0 else 27)*dt);vx+=g.x;vz+=g.y
 				var b:=absf(dy);p.rotation.y+=al.w*dt*al.k*(.35 if acap and signf(al.w)!=signf(dy)and b>.12 else 1.0)
 				if acap:pivote(cap,14.0 if trace or guide else 2.2 if b>1.9 and vit>2.2 else 6.0 if b>1.2 else 7.5,dt)
-				al.nom="marche" if vit<2.7 else "course" if vit<4.4 else "sprint";var nv:=al.bits&~pf;pf=al.bits
+				p.mou+=((0.0 if J.combat or vit>2.4 else 1.0)-p.mou)*(1-exp(-dt*5));al.nom="marche" if vit<2.3 else "course" if vit<4.4 else "sprint";var nv:=al.bits&~pf;pf=al.bits
 				if nv and vit>.5:foulee(vit)
 				tr=0
 			else:
@@ -240,9 +250,7 @@ func maj(dt:float)->void:
 			if p.fini()or te>imp+.42:va("libre")
 		"pouvoir":po.geste(dt)
 		"violet":
-			vx=lis(vx,0,12,dt);vz=lis(vz,0,12,dt)
-			if vi.n=="rayon":pivote(J.cy,11,dt)
-			elif p.fini()or te>.85:va("libre")
+			vi.pv.geste(dt)
 		"dragon":
 			vx=lis(vx,0,14,dt);vz=lis(vz,0,14,dt);if p.fini()or te>1.35:va("libre")
 		"parade":
@@ -279,10 +287,10 @@ func maj(dt:float)->void:
 		gravite(dt)
 	if guide:
 		tG+=dt
-		if not parti and tG>.15:parti=true;a.lance();J.son("bond",P,.4,1.4);J.secoue(.06)
+		if not parti and tG>.15:parti=true;ob().lance();J.son("bond",P,.4,1.4);J.secoue(.06)
 		if tG>.24 and p.nom_sur()!="doigt":p.tient("doigt")
-		en-=dt*(11-J.am("guide")*1.5)
-		if en<=0:en=0;lache_guide();J.vide()
+		paie(dt*(13.0 if viol else 11-J.am("guide")*1.5))
+		if res()<=0:lache_guide();J.vide()
 		p.bras=lis(p.bras,clampf(J.cp,-1,.8),14,dt)
 		if etat=="air":vy=maxf(vy,-2.2)
 	else:p.bras=lis(p.bras,J.trait_haut if trace else 0.0,12,dt)
@@ -298,7 +306,7 @@ func maj(dt:float)->void:
 			for q in J.A:var l:float=q.position.distance_to(P);if l<b and q.visible:b=l;n=q.position
 			var q:=angle_difference(Y,atan2(n.x-P.x,n.z-P.z) if n!=null else J.cy)
 			if absf(q)<1.9:p.regard=Vector2(clampf(q*.8,-.85,.85),0.0 if n!=null else clampf((J.cp-.12)*.6,-.25,.3))
-		var vient:=a.d.any(func(d):return d.etat=="retour" and d.t>0)
+		var vient:bool=a.d.any(func(d):return d.etat=="retour" and d.t>0)or vi.vient()
 		if vient:
 			if p.nom_sur()!="recoit":p.tient("recoit")
 		elif p.nom_sur()=="recoit" and p.sur.tenu:p.tient("")

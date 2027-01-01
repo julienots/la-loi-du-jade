@@ -16,6 +16,6 @@ func _ready():
 		if i%20==0:await get_tree().process_frame
 	await ph.call("depart");J.cmd._met("violet",true)
 	for i in 6:J.pas_(1/60.0)
-	J.cmd._met("violet",false)
+	J.cmd._met("violet",false);J.cmd.num=0
 	for i in 85:J.pas_(1/60.0)
 	await ph.call("sing");get_tree().quit()

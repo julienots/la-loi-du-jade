@@ -107,7 +107,7 @@ func legende(pt:String)->void:
 		await J.scene(func():
 			await J.dodo(.4);J.nc=0;J.nv=.45;vue([-30,46,150],[10,6,-20],15,{"a2":[24,38,120],"f":46});await J.dit(L,"On raconte qu’un homme est venu prendre cette vallée, avec dix anneaux et pas un seul ami.",4.6);await J.dodo(.6);await J.dit(L,"C’est vrai. J’étais là.",2.6);await J.dodo(.5);vue([256.6,1.1,8.4],[262,1.3,11],7,{"a2":[257.4,1.3,9.0],"f":36});marche(256,10.6,1.3);J.titre_lieu("La vallée cachée","Dix ans plus tôt");await J.dodo(3.4);pasH=Callable()
 		)
-		J.cy=-PI/2;J.objectif("Traverse la forêt de bambous",212,T(212,1.5),1.5);J.aide("[ZQSD|Manche gauche] marcher     [Souris|Glisser à droite] regarder");J.apres(7,func():J.aide("[Maj|Manche à fond] courir     [Espace|Saut] sauter");J.apres(6,func():J.aide()));await pres(214,1.5,5.5);H.stop();J.aide()
+		J.cy=-PI/2;J.objectif("Traverse la forêt de bambous",212,T(212,1.5),1.5);J.aide("[ZQSD|Manche gauche] marcher     [Souris|Glisser à droite] regarder");J.apres(7,func():J.aide("[Maj|Pouce hors du cercle] trotter, plus loin : courir     [Espace|Saut] sauter");J.apres(6,func():J.aide()));await pres(214,1.5,5.5);H.stop();J.aide()
 	if pt==""or pt=="duel":
 		if pt!="":dehors(211.5,1.6,-PI/2,"aube");J.nc=0;J.nv=1
 		point="duel";J.calme=true;var l:=Danseuse.new(J,205.6,1.0,PI/2);H.va("libre");H.p.joue("repos",.3)
@@ -151,7 +151,7 @@ func legende(pt:String)->void:
 			if v>0:
 				var a:=atan2(s_.b.x-P.x,s_.b.y-P.z);me.rotation.y+=angle_difference(me.rotation.y,a)*minf(1,dt*6);me.piste.vit=v/absf(me.piste.c.get("v",v));var xa:=P.x;var za:=P.z;P.x+=sin(me.rotation.y)*v*dt;P.z+=cos(me.rotation.y)*v*dt;P=J.C.pousse(P,.3,1)[0];P=J.C.pente(P,Vector3(xa,P.y,za))[0];J.traces.append([P,.42,1.0])
 			P.y=T(P.x,P.z)-(.10 if v>3 else .34);me.position=P;s_.ri-=dt;if s_.ri<0 and d<14:s_.ri=5+randf()*4;J.S.rire(P,1-d/18)
-		J.objectif("Trouve Mei dans les herbes hautes");J.aide("Regarde où l’herbe bouge. [Maj|Manche à fond] courir");J.apres(8,func():J.aide());await J.attend(func():return J.t-t0>5 and me.position.distance_to(H.pos())<1.55 or J.t-t0>120);me.bouge=Callable();J.objectif();J.aide()
+		J.objectif("Trouve Mei dans les herbes hautes");J.aide("Regarde où l’herbe bouge. [Maj|Pouce hors du cercle] trotter, plus loin : courir");J.apres(8,func():J.aide());await J.attend(func():return J.t-t0>5 and me.position.distance_to(H.pos())<1.55 or J.t-t0>120);me.bouge=Callable();J.objectif();J.aide()
 		await J.scene(func():
 			var P:=me.position;var Q:Vector3=H.pos();var y:=atan2(P.x-Q.x,P.z-Q.z);var s:=sin(y);var c:=cos(y);me.position=S(Q.x+s*1.15,Q.z+c*1.15);H.p.rotation.y=y;me.rotation.y=y+PI;me.joue("calme",.3);H.p.joue("genou",.6);vue([Q.x+s*.6+c*2.5,1.15,Q.z+c*.6-s*2.5],[Q.x+s*.6,.85,Q.z+c*.6],9,{"a2":[Q.x+s*.6+c*2.2,1.05,Q.z+c*.6-s*2.2],"f":38});await J.dit(M,"C’est pas juste ! Comment tu m’as trouvée ?",2.6);await J.dit(D,"L’herbe. Elle garde la trace de ceux qui passent.",3.2);await J.dit(M,"Pour toujours ?",1.8);vue([Q.x+s*2.0+c*.7,1.15,Q.z+c*2.0-s*.7],[Q.x,.95,Q.z],6,{"f":32});await J.dit(D,"Un moment. Après, elle se relève.",3);await J.dodo(.5);await J.dit(L,"À table, tous les deux !",2);await J.dit(M,"Le dernier arrivé lave les bols !",2.4);await J.fondu(1,1)
 		)
@@ -173,7 +173,7 @@ func lum(l:Array,net:=false)->void:J.lampes.pose(l,1.0,net)
 func retour(pt:String)->void:
 	var X:=1200.0
 	if pt=="":
-		dehors(-122.5,48.4,1.9,"couchant",false);J.nc=0;J.nv=.8;J.libre=true;J.calme=true;J.titre_lieu("La livraison","Le lendemain soir");J.objectif("Porte la petite stèle au passeur, sur la rive",-1,T(-1,91),91);var sh:=J.acteur("ancien",-1,T(-1,91),91,-1.9,"e_repos") as Corps;J.aide("[Maj|Manche à fond] courir");J.apres(6,func():J.aide());await pres(-1,91,3.4);H.stop()
+		dehors(-122.5,48.4,1.9,"couchant",false);J.nc=0;J.nv=.8;J.libre=true;J.calme=true;J.titre_lieu("La livraison","Le lendemain soir");J.objectif("Porte la petite stèle au passeur, sur la rive",-1,T(-1,91),91);var sh:=J.acteur("ancien",-1,T(-1,91),91,-1.9,"e_repos") as Corps;J.aide("[Maj|Pouce hors du cercle] trotter, plus loin : courir");J.apres(6,func():J.aide());await pres(-1,91,3.4);H.stop()
 		await J.scene(func():
 			var x:=-2.7;var z:=90.2;H.place(S(x,z),1.1);sh.rotation.y=1.1+PI;vue([-5.2,1.7,93.4],[-1.6,1.2,90.7],7,{"a2":[-4.7,1.65,92.9],"f":38});await J.dit(VS,"Elle est belle, ta pierre. Mon frère aurait trouvé quelque chose à redire. Il trouvait toujours.",4.6);await J.dit(D,"Sa place est prête, sous l’érable.",2.4);vue([-3.5,1.62,91.9],[-1,1.42,91],5,{"f":30,"a2":[-3.3,1.6,91.7]});J.vie.feu=Vector2(-119,62);await J.dodo(.7);await J.dit(VS,"Duan… C’est chez toi, ça, la fumée ?",2.8);J.calme=false;H.p.rotation.y=atan2(-120-x,58-z);vue([-40,13,96],[-119,13,62],5,{"a2":[-44,15,94],"f":36,"b2":[-119,16,62]});await J.dodo(2.6);var k:=J.acteur("kai",-14,T(-14,82),82,1,"sprint") as Corps;vers(k,-4.3,89.4,5.4,"sprint");vue([-1.9,1.75,87.6],[-7.5,1.25,86.6],2.5,{"f":40,"a2":[-2.0,1.66,88.0],"b2":[-4.3,1.22,89.4]});await J.dit(K,"Monsieur Duan ! Les Crocs Noirs ! Ils sont chez vous ! Courez !",3);J.secoue(.12)
 		)
@@ -256,7 +256,7 @@ func auberge(pt:String)->void:
 	P[0].sens=-1
 	if pt=="":
 		await noir(func():dehors(26,6,1.7,"nuit"));J.titre_lieu("L’auberge du Relais","Ils ne savent pas encore");J.objectif("Va à l’auberge du Relais",105.4,T(105.4,-32),-32);var dire:=func():
-			await J.dodo(4.2);J.aide("[V|Violet] bref : tout aspirer. Maintenu : le rayon");await J.dodo(7.5);J.aide() if J.act==null else null;await J.radio([[K,"Suivez les lanternes, après le marché. C’est la grande maison rouge."],[D,"Tu devrais dormir, petit."],[K,"Vous aussi."]]);J.aide("[Espace|Saut] en l’air : second bond. Maintenu contre un mur : tu grimpes. En chute : tu planes.");await J.dodo(6);if J.act==null:J.aide()
+			await J.dodo(4.2);await J.dodo(7.5);J.aide() if J.act==null else null;await J.radio([[K,"Suivez les lanternes, après le marché. C’est la grande maison rouge."],[D,"Tu devrais dormir, petit."],[K,"Vous aussi."]]);J.aide("[Espace|Saut] en l’air : second bond. Maintenu contre un mur : tu grimpes. En chute : tu planes.");await J.dodo(6);if J.act==null:J.aide()
 		dire.call();await agir(105.4,T(105.4,-32),-32,"Entrer",3.4);point="hall"
 	if pt==""or pt=="hall":
 		await noir(func():
@@ -366,7 +366,7 @@ func f_riz()->void:
 			s_.i+=1;if s_.i>=R.size():s_.i=R.size()-1;a.joue("e_rend",.3);return
 		a.rotation.y+=angle_difference(a.rotation.y,atan2(d.x,d.y))*minf(1,dt*5);s_.tc+=dt;var q:float=P.distance_to(H.pos());s_.so=maxf(3.0 if s_.tc>50 else 3.9 if s_.tc>25 else 4.8,s_.so-dt*(.18 if q<30 else .07));a.joue("sprint" if s_.so>5.6 else "e_fuite",.4);var s:float=s_.so*(.5 if q>38 else 1.0);a.piste.vit=s/absf(a.piste.c.get("v",s));P.x+=d.x/l*s*dt;P.z+=d.y/l*s*dt;P.y=J.C.sol(P.x,P.z,P.y+.4,1.2);a.position=P
 		for m in J.marq:if m.has("obj"):m.x=P.x;m.y=P.y;m.z=P.z
-	J.son("cri",a.position,.8,1.2);J.aide("[Maj|Manche à fond] cours. Il ne tiendra pas longtemps.");J.apres(5,func():J.aide());await J.attend(func():return a.position.distance_to(H.pos())<1.9 and not J.combat);a.bouge=Callable();J.objectif()
+	J.son("cri",a.position,.8,1.2);J.aide("[Maj|Pouce loin du cercle] cours. Il ne tiendra pas longtemps.");J.apres(5,func():J.aide());await J.attend(func():return a.position.distance_to(H.pos())<1.9 and not J.combat);a.bouge=Callable();J.objectif()
 	await J.scene(func():
 		var P:=a.position;a.joue("e_rend",.25);var y:=atan2(P.x-H.pos().x,P.z-H.pos().z);a.rotation.y=y+PI;var s:=sin(y);var c:=cos(y);H.place(S(P.x-s*1.7,P.z-c*1.7),y);vue([P.x-s*1.5+c*2.5,1.55,P.z-c*1.5-s*2.5],[P.x-s*.45,.95,P.z-c*.45],8,{"f":40,"a2":[P.x-s*1.2+c*2.2,1.45,P.z-c*1.2-s*2.2]});await J.dit("Le comptable","Le registre ! Prenez-le ! Dix ans de récoltes volées, tout est écrit, tout est vrai !",3);vue([P.x-s*.2-c*.8,1.25,P.z-c*.2+s*.8],[P.x-s*1.7,1.45,P.z-c*1.7],6,{"f":32});await J.dit(D,"Tu vas le rendre toi-même. Porte par porte. Et tu diras son nom à chaque fois.",3.6)
 	)

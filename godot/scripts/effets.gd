@@ -79,7 +79,8 @@ func balle(x:Vector3,d:Vector3,v:float,src=null,dg:=10.0,ami:=false)->void:
 func _perce(P:Vector3,r:float,h:float,p:Vector3,q:Vector3)->bool:var c:=Geometry3D.get_closest_point_to_segment(Vector3(P.x,clampf(q.y,P.y,P.y+h),P.z),p,q);return Vector2(c.x-P.x,c.z-P.z).length()<r and c.y>P.y and c.y<P.y+h
 func _balles(dt:float)->void:
 	for i in range(bal.size()-1,-1,-1):
-		var b:Dictionary=bal[i];b.t+=dt;var p:Vector3=b.x;var q:Vector3=p+b.d*b.v*dt;b.x=q;var fin:=false;var H=J.H
+		var b:Dictionary=bal[i];if J.H.vi.pv.R>.5 and J.H.vi.pv.ph==1 and J.H.vi.pv.dans(b.x):continue
+		b.t+=dt;var p:Vector3=b.x;var q:Vector3=p+b.d*b.v*dt;b.x=q;var fin:=false;var H=J.H
 		if b.ami:
 			for e in J.E:if e.vivant and _perce(e.pos(),.45,1.9,p,q):e.touche(26,Vector3(b.d.x,0,b.d.z).normalized(),1);impact(q,b.d,.6);fin=true;break
 		elif H.etat!="mort"and _perce(H.pos(),.4,1.8,p,q):

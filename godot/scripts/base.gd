@@ -72,7 +72,7 @@ static func criteres(H:Array,osn:Array)->void:
 			pb=b;var v:=aq[ch[s][k][0]][f];w=(w*Quaternion(v.x,v.y,v.z,v.w)).normalized()
 		pi[f*6+s*3]=p.x;pi[f*6+s*3+1]=p.y;pi[f*6+s*3+2]=p.z
 	for f in N:
-		var s:Array=S[seg[f]];var fin:=int(s[1])+int(s[2])-1;var ar:=Vector2(rc[fin*7+3],rc[fin*7+4]).length()<.25;ok[f]=1 if s[3] or fin-f>13 or(ar and fin-f>1)else 0
+		var s:Array=S[seg[f]];var fin:=int(s[1])+int(s[2])-1;var ar:=Vector2(rc[fin*7+3],rc[fin*7+4]).length()<.25;ok[f]=0 if s[0]in["marche","p_marche3","course","sprint"]else 1 if s[3] or fin-f>13 or(ar and fin-f>1)else 0
 		var x:=0.0;var z:=0.0;var y:=0.0;var g:=f;var o:=f*ND;var c:=0
 		for k in range(1,TT[2]+1):
 			var vx:=rc[g*7+3];var vz:=rc[g*7+4];x+=(vx*cos(y)+vz*sin(y))/30;z+=(vz*cos(y)-vx*sin(y))/30;y+=rc[g*7+5]/30;g=suiv(g)

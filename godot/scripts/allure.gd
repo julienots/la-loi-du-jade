@@ -35,13 +35,17 @@ func cherche(vs:Vector2,v:Vector2,dy:float,hv:float,hr:float)->void:
 	else:ts=0
 	var part:=ne and Vs<.5 and V>.3
 	while vu.size()and h-vu[0][2]>.7:vu.pop_front()
+	var si_:=-1 if ne else Base.seg[i0]
 	if ne:vu.clear()
 	else:vu.append([i0,m,h])
+	var tout_droit:=not ne and si_>=0 and Base.bou[si_] and V>.7 and Vs>.6 and absf(Vs-V)<.7 and absf(dy)<.55 and v.dot(vs)>.86*V*Vs and bool(Base.sty[si_])==(V>2.3)and absf(Vector2(Base.rc[i0*7+3],Base.rc[i0*7+4]).length()/V-1)<(.17 if V<2.3 else .11)
 	var ici:=-1 if ne else i0+(N if m else 0);var si:=-1 if ne else Base.seg[i0];var seg:=Base.seg;var ok:=Base.ok;var sty:=Base.sty;var bou:=Base.bou;var arr:=Base.arr
 	if ici>=0 and not fin:
 		best=0;var o:=ici*ND
 		for q in ND:var d:=F[o+q]-Q_[q];best+=d*d
 		best=best*.86-.25+(lent if sty[si] else vite)+(ps if stop and not arr[si] else 0.0);bi=ici
+	# en ligne droite il garde sa foulee : un pouce qui tremble ne change pas son pas
+	if tout_droit:neuf=false;return
 	var bas:=Base.bas;var hau:=Base.hau;var plein:=Base.plein;var nb:=Base.nb
 	for b in nb:
 		if not plein[b]:continue
