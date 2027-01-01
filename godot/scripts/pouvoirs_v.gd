@@ -91,9 +91,9 @@ func _m_sing(dt:float)->void:
 					# trop lourd pour decoller : il est tire et ralenti
 					if l>1.8:e.p.position=J.C.pousse(e.pos()+Vector3(w.x,0,w.z)/l*dt*3.4,.36,1.6)[0]
 				elif l<9.5*minf(1,.35+u*1.6):
-					var k:=pris.size();var a0:=atan2(-w.z,-w.x);var t0:=t
+					var k:=pris.size();var a0:=atan2(-w.z,-w.x);var t0:=t;var C0:=C
 					if e.etat in["rend","fuite"]:e.etat="touche"
-					if e.saisi(func():var z:=t-t0;var r:=maxf(.75+.22*(k%3),l*exp(-z*2.1));var g:=a0+z*(2.2+3.2*minf(1,z));return Vector3(C.x+cos(g)*r,C.y-1.0+((k%3)-1)*.45*minf(1,z),C.z+sin(g)*r),6.5):pris.append(e);J.son("cri",e.pos(),.6,randf_range(.9,1.2))
+					if e.saisi(func():var z:=maxf(0,t-t0);var r:=maxf(.75+.22*(k%3),l*exp(-z*2.1));var g:=a0+z*(2.2+3.2*minf(1,z));return Vector3(C0.x+cos(g)*r,C0.y-1.0+((k%3)-1)*.45*minf(1,z),C0.z+sin(g)*r),6.5):pris.append(e);J.son("cri",e.pos(),.6,randf_range(.9,1.2))
 		fr+=dt
 		while fr>.03:
 			fr-=.03;var a:=randf()*TAU;var r:=randf_range(3,6.5);var p:=C+Vector3(cos(a)*r,randf_range(-1.6,1.6),sin(a)*r);var w:=C-p;J.fx.un(p,w*2.1+Vector3(-w.z,0,w.x)*1.1,.46,randf_range(.010,.022),0,Vector3(1.3,.42,3.1),0)
@@ -109,6 +109,8 @@ func _m_sing(dt:float)->void:
 					var D:=w.normalized() if l>.15 else Vector3(randf()-.5,0,randf()-.5).normalized();var tenu:bool=e.etat=="tenu";e.touche((120.0 if tenu else 62.0*(1-.45*l/8))*(1.0 if not e.boss else 1.3),D,1.8,2.4,true);if e.etat=="tenu":e.lache(D,9.5,4.6)
 					J.compte(1)
 				if l<20:e.effraie(.35)
+			# personne ne reste accroche : le chrono repart avec le pouvoir suivant
+			for e in pris:if is_instance_valid(e) and e.etat=="tenu":e.lache(Vector3.ZERO,0,0)
 			pris=[]
 	if ph==2 and t>T2+.30:fini_()
 # ---- rayon : il suit le pouce

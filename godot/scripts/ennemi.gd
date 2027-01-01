@@ -148,7 +148,10 @@ func maj(dt:float)->void:
 		"tenu":
 			if not prise.is_valid()or te>4.5:lache(Vector3.ZERO,0,0)
 			else:
-				var b:Vector3=prise.call();P=P.lerp(b,1-exp(-dt*kt));p.position=J.C.pousse(P,.3,.9)[0];if J.ville:p.position.y=maxf(p.position.y,J.C.terre(p.position.x,p.position.z)+.05)
+				var b:Vector3=prise.call();var w:Vector3=((b-P)*(1-exp(-dt*kt))).limit_length(40*dt+.05);var N:=maxi(1,ceili(Vector2(w.x,w.z).length()/.28))
+				# par petits pas : tenu ou traine, il ne traverse pas un mur
+				for i in N:P=J.C.pousse(P+w/N,.3,.9)[0]
+				p.position=P;if J.ville:p.position.y=maxf(p.position.y,J.C.terre(p.position.x,p.position.z)+.05)
 				p.rotation.y+=dt*2.2
 				if p.fini():p.joue("e_vole",.3,true,.42)
 		"sol":

@@ -4,6 +4,7 @@ static var D:Dictionary
 static var OB:Dictionary
 static var MT:={}
 const LEGERS:=["wooden_stool_01","wooden_bucket_01","potted_plant_02","ceramic_vase_01","ceramic_vase_02","ceramic_vase_03","tea_set_01","stone_01"]
+const PASSE:={"auberge":[1,2]}
 var nom:="";var X:=0.0;var L:=[];var feux:=[];var portes:=[];var spawn:=Vector3.ZERO;var J;var objets:=[];var dy:=[];var coffre:Coffre;var grav:Gravure;var stele:=Vector3.ZERO;var tf:=0.0;var pret:=false;var attend_:=[]
 static func donnees()->Dictionary:
 	if D.is_empty():D=Base.lire("res://mesh/lieux.json");OB=Base.lire("res://mesh/objets.json")
@@ -18,7 +19,11 @@ func _init(j,n:String)->void:
 	if d.has("stele"):stele=Vector3(d.stele[0],d.stele[1],d.stele[2])
 	for p in d.portes:portes.append({"o":0.0,"cib":0.0,"sens":1.0,"P":p,"f":[],"c":null})
 static func collisions(C:Collisions)->void:
+	# une porte entre deux pieces a son propre mur, qui s'efface quand elle s'ouvre : celui de la carte la boucherait pour toujours.
+	# Les portes de sortie le gardent, derriere il n'y a rien : on y sort par l'action
+	var portes_:=[];for l in PASSE:for i in PASSE[l]:portes_.append(donnees().lieux[l].portes[i].P)
 	for c in donnees().col:
+		if portes_.has(c.P):continue
 		var P:=PackedVector2Array()
 		for p in c.P:P.append(Vector2(p[0],p[1]))
 		var o:=C.ajoute(P,c.y0,c.y1);o.fin=c.fin>0

@@ -61,6 +61,7 @@ func robot(dt:float)->void:
 		if m<2.0 or l.phase==3:return
 	if but==null:return
 	var v:Vector3=but-P;v.y=0;var d:=v.length()
+	if a_pied and(b==null or m>=2.3):_a_pied(but,dt,d);return
 	if d>30 and b==null:var f:=v.normalized();var z:=P+f*(d-14);H.place(J.libre_la(z.x,z.z,J.C.sol(z.x,z.z,but.y+3,1)),atan2(f.x,f.z));return
 	if OS.has_environment("DRAGON")and b!=null and m<14 and not J.dragon.on and J.t-t0>4 and not J.has_meta("dr"):J.set_meta("dr",1);H.rage=100;c.f["dragon"]=true;print("DRAGON t=",J.t-t0);J.cy=atan2(but.x-P.x,but.z-P.z);return
 	if J.dragon.on:return
@@ -71,3 +72,41 @@ func robot(dt:float)->void:
 	else:tblo=0
 	pd=P;if tblo>1.2:tblo=0;var f:=v.normalized();var z:=P+f*2.5;H.place(J.libre_la(z.x,z.z,J.C.sol(z.x,z.z,P.y+2,1)),atan2(f.x,f.z))
 	J.cy=atan2(v.x,v.z);c.auto=Vector2(0,1);c.maj_=d>4
+
+# a pied : un vrai chemin, jamais de teleportation. Sans chemin, ou sans avancer, l'endroit est note
+var a_pied:=OS.has_environment("A_PIED");var ch_:=[];var chb:=Vector3.INF;var cht:=0.0;var nul:=0.0;var pire_:=Vector3.ZERO;var bloq:={};var ps:=Vector3.ZERO;var tps:=0.0
+func _libre(x:float,z:float,y:float)->Vector3:
+	var h:float=J.C.sol(x,z,y,.55);var q:=Vector3(x,h,z)
+	if absf(h-y)>.9:return Vector3.INF
+	var z_:Array=J.C.pousse(q,.35,1.7);if z_[1]:return Vector3.INF
+	if x<700 and(h-J.C.terre(x,z))<.1 and J.C.grad(x,z).length()>1.05:return Vector3.INF
+	return q
+func _chemin(A:Vector3,B:Vector3)->Array:
+	var g:=.4 if A.distance_to(B)<45 else .8;var cle:=func(q:Vector3)->Vector2i:return Vector2i(roundi((q.x-A.x)/g),roundi((q.z-A.z)/g))
+	var S_:={Vector2i.ZERO:[A,0.0,null]};var tas:=[[A.distance_to(B),Vector2i.ZERO]];var vu:={};var mieux:=Vector2i.ZERO;var md:=1e9;var n:=0
+	while tas.size()and n<60000:
+		n+=1;var k:Vector2i=tas.pop_back()[1];if vu.has(k):continue
+		vu[k]=true;var c:Array=S_[k];var d:float=Vector2(c[0].x-B.x,c[0].z-B.z).length();if d<md:md=d;mieux=k
+		if d<maxf(.9,g):break
+		for o in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]:
+			var w:Vector2i=k+o;if vu.has(w):continue
+			var q:=_libre(A.x+w.x*g,A.z+w.y*g,c[0].y);if q==Vector3.INF:continue
+			var l:float=c[1]+g*Vector2(o).length();if S_.has(w)and S_[w][1]<=l:continue
+			S_[w]=[q,l,k];var f:float=l+Vector2(q.x-B.x,q.z-B.z).length();var i:int=tas.bsearch_custom([f,w],func(x,y):return x[0]>y[0]);tas.insert(i,[f,w])
+	var R:=[];var k=mieux
+	while k!=null:R.push_front(S_[k][0]);k=S_[k][2]
+	return [R,md]
+func _note(q:String,but:Vector3)->void:
+	var P:Vector3=J.H.pos();var k:="%d%s/%s %s %s"%[J.hist.etape,J.hist.point,J.hist.occ,q,str(P.snapped(Vector3.ONE*2))]
+	if not bloq.has(k):bloq[k]=1;print("  BLOQUE ",k," P ",P.snappedf(.1)," but ",but.snappedf(.1)," etat ",J.H.etat," obj '",J.hud.obj,"' ennemis ",J.E.filter(func(e):return e.vivant).map(func(e):return[e.type,e.etat,e.pos().snappedf(.1)]).slice(0,6))
+func _a_pied(but:Vector3,dt:float,d:float)->void:
+	var H=J.H;var P:Vector3=H.pos();cht-=dt
+	if cht<=0 or but.distance_to(chb)>1.5 or ch_.is_empty():
+		var r:=_chemin(P,but);ch_=r[0];chb=but;cht=6.0
+		if r[1]>2.2:_note("pas de chemin, il reste %.1f m"%r[1],but)
+	while ch_.size()>1 and Vector2(ch_[0].x-P.x,ch_[0].z-P.z).length()<.55:ch_.pop_front()
+	var w:Vector3=ch_[0] if ch_.size() else but;J.cy=atan2(w.x-P.x,w.z-P.z);J.cmd.auto=Vector2(0,1);J.cmd.maj_=d>6
+	tps+=dt
+	if tps>3.0:
+		if P.distance_to(ps)<.8:_note("n'avance pas",but);cht=0
+		ps=P;tps=0

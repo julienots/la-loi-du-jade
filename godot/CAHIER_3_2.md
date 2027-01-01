@@ -26,3 +26,8 @@ Ce cahier remplace les points 1 et 4 de `CAHIER_3_1.md` là où ils se contredis
 - `outils/camera.tscn` : écart de Duan au centre et tours spontanés, mesurés à l'arrêt, en course, dans les rues, au combat, sous chaque pouvoir.
 - `outils/ensemble.tscn` : doigt, trait, boucle, coups, réserves vides et les 36 paires de pouvoirs, par les vrais boutons ; tout revient sur les bras, personne ne reste suspendu.
 - Images regardées une à une, histoire entière jouée deux fois sans erreur, anciennes sauvegardes relues.
+
+## 3.2.1
+- Auberge : les deux portes du couloir avaient un second mur invisible, jamais retire. Il n'y est plus. Les portes de sortie gardent le leur (derriere, il n'y a rien).
+- Trou noir : un homme pris au bord juste avant la fin restait accroche et pouvait etre ejecte a des centaines de metres. Il est toujours relache. Un homme tenu ne traverse plus les murs.
+- Outils : `portes` (les six portes, a pied), `couloir`, `trou`, et `A_PIED=1` pour jouer l'histoire sans teleportation.
