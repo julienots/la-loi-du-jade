@@ -14,7 +14,7 @@ func av(s:float,f:=Callable()):
 		while so!="" and inst.size() and tt>=inst[0]:inst.pop_front();await photo()
 var nan_:=0;var tt:=0.0
 func neuf(n:=4,x:=60.0,z:=8.0,ry:=0.0,y0:=30.0):
-	J.nettoie();J.cine=false;J.libre=true;J.calme=false;J.H.va("libre");J.H.viol=false;J.H.place(Vector3(x,J.C.sol(x,z,y0),z),ry);J.H.en=J.H.enm;J.H.vi.jauge=100;J.cy=ry;J.cp=.10;J.raz=true;J.H.p.joue("repos",0);J.rl=0;J.gel=0;J.cmd.auto=Vector2.ZERO
+	J.nettoie();J.cine=false;J.libre=true;J.calme=false;J.H.va("libre");J.H.place(Vector3(x,J.C.sol(x,z,y0),z),ry);J.H.en=J.H.enm;J.H.vi.jauge=100;J.cy=ry;J.cp=.10;J.raz=true;J.H.p.joue("repos",0);J.rl=0;J.gel=0;J.cmd.auto=Vector2.ZERO
 	var L:=[["sbire",-.8,4.5],["lame",1.0,5.6],["colosse",-1.6,6.6],["sbire",.6,7.6],["tireur",2.0,10.0]].slice(0,n);J.groupe(L.map(func(q):var wx:float=x+q[2]*sin(ry)-q[1]*cos(ry);var wz:float=z+q[2]*cos(ry)+q[1]*sin(ry);return[q[0],wx,wz,ry+PI,J.C.sol(wx,wz,y0)]),{"alerte":true})
 	for i in 30:J.nc=0;J.pas_(1/60.0)
 	for e in J.E:e.ta=J.t
@@ -48,13 +48,12 @@ func _ready():
 			J.nettoie();await av(3.2);bilan();continue
 		if c=="seuls":
 			var p0:float=J.E.reduce(func(a,e):return a+e.pv,0.0);await av(7);var q0:=0;while q0<300 and H.vi.dehors():q0+=1;await av(1/60.0)
-			bilan("bouton eteint, viol %s, retour en %.1f s"%[H.viol,q0/60.0]);continue
-		await tape("violet");if not H.viol:print("RATE : pas en main")
+			bilan("retour en %.1f s"%(q0/60.0));continue
 		match c:
 			"doigt":
 				J.cmd._met("guide",true);await av(3.0,func(_t):J.cmd.look=Vector2(cos(J.t*2.6)*.012,0));var g:Array=H.vi.d.map(func(a):return a.et);J.cmd._met("guide",false);await av(2.0);bilan("en vol %s, ecart au but %.2f"%[g,H.vi.gx.distance_to(J.cible)])
 			"roue":
-				J.cmd._met("onde",true);await av(1.2);J.cmd._met("onde",false);await av(5.0);bilan()
+				J.cmd._met("violet",true);await av(1.2);J.cmd._met("violet",false);await av(5.0);bilan()
 			"trace","boucle":
 				J.cmd._met("trait",true);await av(.08);J.cmd._met("trait",false)
 				var n:=40
@@ -62,7 +61,7 @@ func _ready():
 					var u:=i/float(n-1);J.cmd.L.append(Vector2(ec.x*(.25+.5*u),ec.y*(.50+.12*sin(u*9))) if c=="trace" else Vector2(ec.x*(.5+.16*cos(u*TAU)),ec.y*(.50+.16*sin(u*TAU))));await av(1/60.0)
 				var g:Array=H.vi.d.map(func(a):return a.et);J.cmd.trait_fin=true;await av(3.5);bilan("trait %s %s"%[g,J.boucle])
 			_:
-				H.pou().choisit(int(c[1]));J.cmd._met("onde",true);await av(.05);J.cmd._met("onde",false);var nn:=""
+				H.vi.pv.choisit(int(c[1]));J.cmd._met("violet",true);await av(.05);J.cmd._met("violet",false);var nn:=""
 				var dd:=7.5 if c=="p3" else(9.5 if c=="p5" else 6.0)
 				if c=="p3":await av(1.1);nn=H.vi.n;for q in 4:await tape("frappe");await av(.45)
 				else:await av(.3);nn=H.vi.n

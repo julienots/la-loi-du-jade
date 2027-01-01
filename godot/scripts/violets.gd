@@ -1,6 +1,7 @@
-# Les quatre anneaux violets : deux par avant-bras, juste au-dessus des cinq autres. Seuls, ils frappent et parent ; quand Duan les prend en main, ils obeissent au doigt
+# Les quatre anneaux violets : deux par avant-bras, juste au-dessus des cinq autres. Ils suivent les memes ordres que les dix, en meme temps ; entre deux ordres, ils frappent et parent seuls
 class_name Violets extends Node3D
 const TUB:=.84
+const AIDE:="[Clic droit|Doigt], [T|Tracé], [A|Pouvoir] : les dix et les violets agissent ensemble. [V|Bouton violet] : les violets seuls, maintenu : choisir leur pouvoir."
 # centre et rayon de la peau releves sur le corps, un cran puis deux au-dessus du cinquieme anneau
 const AX:=Vector3(-.01082,.009,-.01493);const PO:=[Vector3(.0002,.0015,.0007),Vector3(-.0010,.0032,.0026)];const RB:=[.0445,.0469]
 class V:
@@ -37,7 +38,6 @@ func _init(j)->void:
 func _peut_etre()->bool:return H.arme_ and not(J.E.size()==1 and J.E[0].type=="lan")and H.a.d[0].etat!="boite" and not(H.a.fg!=null and H.a.fg.n=="eveil")and(J.essai or J.hist.etape>0 or(not J.en_jeu and int(J.sauve_.get("etape",0))>1))
 func ici()->bool:return _peut_etre()and J.sauve_.has("brac")
 func peut()->bool:return ici()and arr<0 and J.en_jeu and J.libre and not J.cine and H.etat!="mort" and not J.dragon.on
-func occupe()->bool:return n!="" and pv.pris_
 func dehors()->bool:return d.any(func(a):return a.et!="bras")
 func vient()->bool:return d.any(func(a):return a.et=="arrive" or a.et=="retour" and a.t>0)
 func place()->void:
@@ -111,17 +111,7 @@ func _tranche(p:Vector3,q:Vector3,ra:float,dg:float)->void:
 		if e.touche(dg,D,1.15 if e.pv<dg*1.6 else .6,1.0,true):J.fx.gerbe(z,16,D,7,Vector3(1.4,.5,3.2));J.pu.bulle(z,1.5,.26,.06,1.0);J.pu.lueur(z,26,.2,1.0);J.son("entaille",z,.9,.75);J.son("coup",z,.6,.8);H.colere(4);J.gel=maxf(J.gel,.03);J.secoue(.11);J.vibre(20);J.compte(1)
 		for a in d:J.pu.arc(a.x,z,.14,1.3,1.0)
 	J.casse(q,ra,dg*.5) if randf()<.25 else null
-# ---- d'eux-memes, tant que Duan ne les a pas en main
-func _touches()->void:
-	if not J.cmd.presse("violet")or not J.libre or J.cine:return
-	if not peut():return
-	if H.guide or H.trace or J.trait_ in["pret","dessin"]:return
-	H.viol=not H.viol;J.S.bref("clic",.5,.8 if H.viol else 1.2);J.vibre(25)
-	for a in d:
-		a.fl=1.0 if H.viol else .3
-		if H.viol and a.et=="bras":J.pu.bulle(a.x,.9,.25,.04,1.0);J.pu.lueur(a.x,8,.3,1.0);a.bv=.2;J.pu.arc(a.P,a.K,.16,.8,1.0)
-	if H.viol:J.S.ton({"f":96,"f2":54,"v":.35,"d":.6})
-	if H.viol and not J.sauve_.get("violet",false):J.sauve_.violet=true;J.aide("[Clic droit|Doigt], [T|Tracé] et [A|Pouvoir] commandent les quatre violets. [V|Violet] pour reprendre les dix.");J.apres(8,func():J.aide())
+# ---- d'eux-memes, entre deux ordres
 func _veille(dt:float)->void:
 	for a in d:a.cd=maxf(0,a.cd-dt)
 	if not peut()or n!="":return
@@ -134,7 +124,7 @@ func _veille(dt:float)->void:
 			for z in d:if z.et=="bras" and z.cd<=.9 and(a==null or z.x.distance_to(b.x)<a.x.distance_to(b.x)):a=z
 			if a==null:continue
 			b.t=9.0;a.x=b.x;a.v=-b.d*5;a.cd=1.2;a.fl=1;a.et="retour";a.t=-.12;a.col=0;a.touche=false;J.pu.arc(a.P,b.x,.14,1.2,1.0);J.pu.bulle(b.x,1.0,.22,.05,1.0);J.pu.lueur(b.x,20,.2,1.0);J.fx.gerbe(b.x,10,-b.d,5,Vector3(1.4,.5,3.2));J.son("parade",b.x,.6,1.5)
-	if not J.combat or H.viol or J.calme:return
+	if not J.combat or J.calme:return
 	tcomb-=dt
 	if tcomb<=0:
 		var c:Array=H.po.proches(P,10).filter(func(e):return e.etat not in["rend","sol","tenu","vole"]and J.voit(P,e.pos()))
@@ -214,7 +204,7 @@ func _tete(dt:float)->void:
 	elif guide:gx=(d[0].x+d[1].x)*.5
 	if tc!=null:
 		tc.t+=dt;tc.S+=dt*(tc.V if tc.fin else 62.0);if not tc.fin:tc.S=minf(tc.S,tc.L+.4*minf(1,tc.L))
-		if tc.fin and tc.S>=tc.Lt:tc=null;rend();J.trait_fini();return
+		if tc.fin and tc.S>=tc.Lt:tc=null;rend();J.trait_fini(true);return
 		if tc.P.size()>1:
 			var z:Array=Anneaux.sur_(tc,tc.S,d[1].K);var c:Vector3=z[0]
 			if tc.tours:c=tc.m+(c-tc.m)*(1-.6*pow(minf(1,maxf(0,tc.S/tc.L-.8)/(tc.tours+.2)),1.6))
@@ -231,20 +221,21 @@ func maj(dt:float)->void:
 		J.son("charge",H.pos(),.9,.7);J.S.ton({"f":48,"f2":120,"v":.45,"d":1.6,"a":.3});J.cadre({"T":2.3,"d":1.3,"y":-.25,"p":-.22,"f":8.0,"x":.3});H.p.tient("recoit")
 	if arr>=0:
 		arr+=dt
-		if d.all(func(a):return a.et=="bras")or arr>6:arr=-1;J.pu.fissure(H.pos(),2.4,9,1.0);J.pu.blocs(H.pos(),16,1.0,6,0,.8);J.pu.lueur(H.pos()+Vector3(0,1.4,0),50,.5,1.0);J.fx.gerbe(H.pos()+Vector3(0,.3,0),40,Vector3(0,.6,0),9,Vector3(1.4,.5,3.2));J.herbe_onde(H.pos(),8);J.fx.onde(H.pos(),4.5,.6,1.0);J.son("onde",H.pos(),.8,.8);J.secoue(.3);J.vibre(80);J.aide("[V|Violet] prends les quatre violets en main. Sinon ils se battent seuls.");J.apres(8,func():J.aide())
+		if d.all(func(a):return a.et=="bras")or arr>6:arr=-1;J.pu.fissure(H.pos(),2.4,9,1.0);J.pu.blocs(H.pos(),16,1.0,6,0,.8);J.pu.lueur(H.pos()+Vector3(0,1.4,0),50,.5,1.0);J.fx.gerbe(H.pos()+Vector3(0,.3,0),40,Vector3(0,.6,0),9,Vector3(1.4,.5,3.2));J.herbe_onde(H.pos(),8);J.fx.onde(H.pos(),4.5,.6,1.0);J.son("onde",H.pos(),.8,.8);J.secoue(.3);J.vibre(80);J.sauve_.duo=true;J.aide(AIDE);J.apres(9,func():if J.hud.aide==AIDE:J.aide())
 	if la_ and vu<.01 and arr<0:place()
-	vu=move_toward(vu,1.0 if la_ else 0.0,dt*2.5);if not la_ and H.viol:H.viol=false
+	vu=move_toward(vu,1.0 if la_ else 0.0,dt*2.5)
+	if la_ and arr<0 and not J.sauve_.has("duo")and peut()and J.hud.aide=="" and not J.calme:J.sauve_.duo=true;J.aide(AIDE);J.apres(9,func():if J.hud.aide==AIDE:J.aide())
 	if not la_ and(n!="" or guide or tc!=null):pv.coupe();guide=false;tc=null;place()
 	elif(J.cine or H.etat=="mort")and(n!="" or guide or tc!=null):pv.coupe();guide=false;tc=null;rend()
-	if not guide and tc==null and n=="":jauge=minf(100,jauge+dt*(9.5 if J.combat else 20.0))
-	_touches();_tete(dt);pv.maj(dt);_veille(dt)
+	if not guide and tc==null and n=="":jauge=minf(100,jauge+dt*(13.0 if J.combat else 24.0))
+	_tete(dt);pv.maj(dt);_veille(dt)
 	for a in d:_un(a,dt)
-	var eb:=.95 if dehors() else .66 if H.viol else .40;var fm:=0.0;for a in d:fm=maxf(fm,a.fl)
+	var eb:=.95 if dehors() else .52;var fm:=0.0;for a in d:fm=maxf(fm,a.fl)
 	en_+=(eb+.5*fm-en_)*(1-exp(-dt*6));mat.set_shader_parameter("en",en_)
 	var m:=Vector3.ZERO;var de:=0.0
 	for a in d:
 		var s:=a.ech*smoothstep(0,1,vu);var W:=Transform3D(Basis(a.q*Quaternion(Vector3.UP,a.spin)).scaled(Vector3.ONE*maxf(.001,s)),a.x);var bz:=a.et in["bras","part"];a.fl=maxf(0,a.fl-dt*1.8);a.lc+=((a.lu if a.et=="orbe" else 0.0)-a.lc)*(1-exp(-dt*8))
-		var re:=maxf(1,roundf(a.r/maxf(a.ech,.01)/.075));var K_:=Color([3,7,1,5][a.i],a.r/maxf(a.ech,.01),clampf((.05+.04*sin(T*2.4+a.i)+(.20 if H.viol else 0.0) if bz else .55)+a.fl*.6,0,1)+a.lc,re);mm.set_instance_transform(a.i,W);mm.set_instance_custom_data(a.i,K_);mo.set_instance_transform(a.i,W);mo.set_instance_custom_data(a.i,K_);m+=a.x*.25;if not bz:de+=.25
+		var re:=maxf(1,roundf(a.r/maxf(a.ech,.01)/.075));var K_:=Color([3,7,1,5][a.i],a.r/maxf(a.ech,.01),clampf((.05+.04*sin(T*2.4+a.i)+.08 if bz else .55)+a.fl*.6,0,1)+a.lc,re);mm.set_instance_transform(a.i,W);mm.set_instance_custom_data(a.i,K_);mo.set_instance_transform(a.i,W);mo.set_instance_custom_data(a.i,K_);m+=a.x*.25;if not bz:de+=.25
 		a.f+=((0.0 if bz or a.et=="retour" and a.col==1 else a.av if a.et=="orbe" else 1.0)*vu-a.f)*(1-exp(-dt*9));ff[a.i]=a.f
 	ac+=dt
 	while ac>=1/60.0:

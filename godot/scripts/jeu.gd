@@ -1,7 +1,7 @@
 # La Loi du Jade, version Godot : boucle, camera, combat, trait
 class_name Jeu extends Node3D
 var C:Collisions;var V:Vallee;var H:Heros;var E:=[];var fx:Effets;var cmd:=Commandes.new();var hud:Hud;var cam:Camera3D;var t:=0.0;var pret:=false
-var cy:=0.0;var cp:=.10;var cd_:=2.4;var ch:=0.0;var cs:=Vector4.ZERO;var ccb:=Vector2.ZERO;var cq:=Vector3.ZERO;var cqv:=Vector3.ZERO;var cro:=0.0;var crv:=0.0;var cvi:=0.0;var cy0:=0.0;var cg:=0.0;var csec:=0.0;var clibre:=0.0;var cpr:=0.0;var ck:=1.0;var raz:=true;var cserre:=0.0;var cmo:=0.0
+var cy:=0.0;var cp:=.10;var cd_:=2.4;var ch:=0.0;var cs:=Vector4.ZERO;var cq:=Vector3.ZERO;var cqv:=Vector3.ZERO;var cro:=0.0;var crv:=0.0;var cy0:=0.0;var cg:=0.0;var csec:=0.0;var clibre:=0.0;var cpr:=0.0;var ck:=1.0;var raz:=true;var cserre:=0.0;var cmo:=0.0
 var cible:=Vector3.ZERO;var verrou=null
 var rl:=0.0;var rf:=1.0;var gel:=0.0;var clem:=.7;var combat:=false;var a_finir=null
 var groupes:=[];var sons:={};var voix:=[];var ivoix:=0
@@ -9,7 +9,7 @@ var traces:=[];var ondes_h:=[]
 var A:=[];var W_:=[];var run:=0;var dif:=1.0;var cine:=false;var en_jeu:=false;var pause:=false;var pause_choix:=false;var libre:=false;var calme:=false;var ville:=true;var nom_lieu:="";var H_:="soir";var passe:=false;var plan_=null;var act=null;var boss=null;var marq:=[];var cibles:=[];var TJ:=[];var muet:=false
 var nc:=0.0;var nv:=1.0;var noir:=0.0;var pk:=0.0;var pkc:=0.0;var pkd:=.6;var existe:=false;var regarde_lan=null;var titre_:=false;var essai:=false;var qte:=false
 var dragon:Dragon;var pu:Puissance;var lampes:Lampes;var lieux:={};var hist:Histoire;var vie:Vie;var S:Son;var menus:Menus;var cle:OmniLight3D;var foyer:=5.0;var at_:CameraAttributesPractical
-var reg:={"son":.8,"mus":.7,"voix":1.0,"sens":1.0,"qual":"auto","dif":1.0,"cam":0,"suit":true};var sauve_:={"etape":0,"fronts":{},"pages":[],"echos":0,"am":{"vie":0,"energie":0,"guide":0,"onde":0,"bond":0},"fin":null,"forme":0}
+var reg:={"son":.8,"mus":.7,"voix":1.0,"sens":1.0,"qual":"auto","dif":1.0,"cam":0,"seule":false};var sauve_:={"etape":0,"fronts":{},"pages":[],"echos":0,"am":{"vie":0,"energie":0,"guide":0,"onde":0,"bond":0},"fin":null,"forme":0}
 var tactile_force:=false;var fige:=false;var auto=null
 const GROUPES:=[[["sbire",50,-3,0],["sbire",53,-5,.6],["sbire",47.5,-1,-.4]],[["lame",-35,3,1.4],["sbire",-37,0,1.2],["sbire",-37,6,1.8]],[["colosse",-118,-15,-.5],["lame",-122,-13,0],["sbire",-117,-19,0],["sbire",-124,-20,0]],[["colosse",82,-220,0],["colosse",74,-220,0],["lame",78,-221,0],["lame",80,-217,0],["sbire",76,-217,0]]]
 func _ready()->void:
@@ -164,7 +164,7 @@ func sur_mort(e)->void:
 	for o in E.duplicate():if o!=e and o.vivant and o.pos().distance_to(e.pos())<14:o.effraie(.7 if e.t.get("nom",false) else .17)
 func herbe_onde(P:Vector3,R:float)->void:ondes_h.append([P,R,0.0])
 # ---------- le trait : la courbe dessinee devient un chemin dans l'espace
-var trait_:="";var tt:=0.0;var tob=null;var tviol:=false;var tP0:=Vector3.INF;var tL:=0.0;var tdr:=-1.0;var tpx:=PackedVector2Array();var t3:=PackedVector3Array();var trait_cap:=0.0;var trait_haut:=0.0;var tplein:=false;var boucle:=false;var tf_:=0.0
+var trait_:="";var tt:=0.0;var tdor:=true;var tviol:=false;var tP0:=Vector3.INF;var tL:=0.0;var tdr:=-1.0;var tpx:=PackedVector2Array();var t3:=PackedVector3Array();var trait_cap:=0.0;var trait_haut:=0.0;var tplein:=false;var boucle:=false;var tf_:=0.0
 func trait_point(s:Vector2)->Vector3:
 	var O:=cam.global_position;var d:=cam.project_ray_normal(s);var f:=-cam.global_basis.z;var df:=d.dot(f);var w:=0.0;var ze:=0.0;var som:=0.0;var n:=0;var ec:=get_viewport().get_visible_rect().size
 	for e in E:
@@ -188,12 +188,17 @@ func trait_mets(s:Vector2)->void:
 		if l<.07:return
 		var c:=minf(l,2)
 		if tL+c>tmax:tplein=true;return
-		tL+=c;H.paie(c*tcout)
-	tP0=p;tob.trace_point(p);t3.append(p)
+		tL+=c
+		if tdor:H.en=maxf(0,H.en-c*tcout)
+		if tviol:H.vi.jauge=maxf(0,H.vi.jauge-c*tcout)
+	tP0=p;H.a.trace_point(p);H.vi.trace_point(p);t3.append(p)
 func trait_ajoute(s:Vector2)->void:
 	var ec:=get_viewport().get_visible_rect().size;s=s.clamp(Vector2(4,4),ec-Vector2(4,4))
 	if tpx.is_empty():
-		trait_="dessin";tob=H.ob();tviol=H.viol;tcout=1.45-am("guide")*.12;tmax=minf(34+am("guide")*5,(H.res()-6)/tcout);tplein=false;tob.trace_debut();tt=0;tpx.append(s);trait_mets(s);S.bruit({"f":300,"f2":2200,"v":.3,"a":.03,"d":.35,"q":.7});S.ton({"f":90,"f2":220,"v":.25,"d":.3});return
+		trait_="dessin";tviol=H.violets(16);tdor=H.en>=16 or not tviol;tcout=1.45-am("guide")*.12;tmax=minf(34+am("guide")*5,((H.en if tdor else H.vi.jauge)-6)/tcout);tplein=false
+		if tdor:H.a.trace_debut()
+		if tviol:H.vi.trace_debut()
+		tt=0;tpx.append(s);trait_mets(s);S.bruit({"f":300,"f2":2200,"v":.3,"a":.03,"d":.35,"q":.7});S.ton({"f":90,"f2":220,"v":.25,"d":.3});return
 	var q:=tpx[-1]
 	if s.distance_to(q)<3:return
 	s=q.lerp(s,.72);var n:=maxi(1,ceili(q.distance_to(s)/9))
@@ -203,8 +208,8 @@ func trait_ajoute(s:Vector2)->void:
 	tpx.append(s)
 func trait_ouvre()->void:
 	if trait_=="vol":trait_coupe()
-	if trait_!="" or not H.arme_ or dragon.on or H.etat in["mort","plonge","onde","exec","dragon"]:return
-	if H.res()<16 or(H.viol and H.vi.n!=""):vide();return
+	if trait_!="" or not H.arme_ or dragon.on or H.etat in["mort","plonge","onde","exec","dragon"]or H.tenu():return
+	if not H.reserve(16):vide();return
 	if H.guide:H.lache_guide()
 	H.tamp=0;H.tO=0;H.tE=0
 	if H.sol and H.etat!="libre":H.va("libre")
@@ -225,7 +230,7 @@ func trait_maj(dt:float)->void:
 	if trait_=="" or trait_=="vol":
 		if peut and cmd.presse("trait"):trait_ouvre()
 		tf_=maxf(0,tf_-dt*(2.2 if trait_=="" else 1.25 if boucle else .35))
-		if trait_=="vol" and(tob==null or tob.tc==null):trait_=""
+		if trait_=="vol" and H.a.tc==null and H.vi.tc==null:trait_=""
 		return
 	if not peut or H.etat in["mort","touche"]:trait_coupe();return
 	tt+=dt;rl=.12;rf=.10 if trait_=="pret" else .17;H.inv=maxf(H.inv,.1)
@@ -240,20 +245,21 @@ func trait_maj(dt:float)->void:
 func trait_lache()->void:
 	trait_ferme()
 	if t3.size()<2 or tpx.size()<2 or tL<.5:
-		trait_="";if tob!=null and tob.tc!=null:tob.coupe()
+		trait_="";if H.a.tc!=null:H.a.coupe()
+		if H.vi.tc!=null:H.vi.coupe()
 		return
 	var l:=0.0
 	for i in range(1,tpx.size()):l+=tpx[i].distance_to(tpx[i-1])
 	boucle=l>get_viewport().get_visible_rect().size.y*.55 and tpx[0].distance_to(tpx[-1])<maxf(46,l*.17)
 	if boucle:
 		var p:=t3[-1];var q:=t3[0];var n:=maxi(1,ceili(p.distance_to(q)/.3))
-		for i in range(1,n+1):tob.trace_point(p.lerp(q,i/float(n)))
-	tob.trace_fin(2 if boucle else 0);trait_="vol";tt=0;tf_=1;ralenti(.55,.12);S.bruit({"f":500,"f2":3200,"q":.7,"v":.34,"a":.02,"d":.4});secoue(.07);H.p.couche("doigt_lance",.3)
+		for i in range(1,n+1):H.a.trace_point(p.lerp(q,i/float(n)));H.vi.trace_point(p.lerp(q,i/float(n)))
+	H.a.trace_fin(2 if boucle else 0);H.vi.trace_fin(2 if boucle else 0);trait_="vol";tt=0;tf_=1;ralenti(.55,.12);S.bruit({"f":500,"f2":3200,"q":.7,"v":.34,"a":.02,"d":.4});secoue(.07);H.p.couche("doigt_lance",.3)
 # arrivee : la boucle se referme sur ceux qu'elle entoure ; un trait finit par un choc
-func trait_fini()->void:
-	if trait_=="vol":trait_=""
+func trait_fini(violets:bool)->void:
+	if trait_=="vol" and H.a.tc==null and H.vi.tc==null:trait_=""
 	if t3.is_empty():return
-	if tviol:_trait_violet();return
+	if violets:_trait_violet();return
 	var m:=t3[-1];var r:=1.35;var fo:=1.1;var hh:=.5;var dg:=14.0
 	if boucle:
 		m=Vector3.ZERO
@@ -286,18 +292,20 @@ func _trait_violet()->void:
 				if not e.vivant or nu.has(e.id):continue
 				var v:Vector3=e.pos()+Vector3(0,1.1,0)-x;if v.length()<(2.4 if der else 1.6):nu[e.id]=true;v.y=0;e.touche(30+am("guide")*4,v.normalized() if v.length()>.1 else Vector3.FORWARD,1.1,1.2,true);e.effraie(.1);compte(1))
 		k+=1
-# ---------- la roue des pouvoirs : bref, le pouvoir choisi part ; maintenu, le temps se suspend et on choisit
-var dtr:=0.0;var roue:=false;var rk:=0.0;var rsel:=0;var rt:=-1.0
+# ---------- les roues : bref, le pouvoir choisi part ; maintenu, le temps se suspend et on choisit. Pouvoir : les dix, et les violets partent avec. Violet : les violets seuls
+var dtr:=0.0;var roue:=false;var rq:="onde"
+func rp():return H.vi.pv if rq=="violet" else H.po
+var rk:=0.0;var rsel:=0;var rt:=-1.0
 func roue_maj(dt:float)->void:
-	var peut:bool=libre and not cine and H.arme_ and not dragon.on and H.etat not in["mort","exec","dragon"]and trait_ in["","vol"]and(H.viol or not H.vi.occupe());rk=move_toward(rk,1.0 if roue else 0.0,dt*7)
+	var peut:bool=libre and not cine and H.arme_ and not dragon.on and H.etat not in["mort","exec","dragon"]and trait_ in["","vol"];rk=move_toward(rk,1.0 if roue else 0.0,dt*7)
 	if cmd.num>=0:
-		if peut and not roue:H.pou().choisit(cmd.num);H.tO=.25
+		if peut and not roue:H.po.choisit(cmd.num);H.tO=.25
 		cmd.num=-1
-	if cmd.presse("onde")and rt<0 and peut:rt=0.0;cmd.rv=Vector2.ZERO;rsel=H.pou().i
+	for b in["onde","violet"]:if cmd.presse(b)and rt<0 and peut and(b=="onde" or H.vi.peut()):rq=b;rt=0.0;cmd.rv=Vector2.ZERO;rsel=rp().i
 	if rt<0:return
 	rt+=dt
 	if not peut:rt=-1;roue=false;return
-	if cmd.tient("onde"):
+	if cmd.tient(rq):
 		if rt>.24 and not roue:roue=true;S.bruit({"f":1500,"f2":300,"q":.7,"v":.20,"a":.01,"d":.35});S.ton({"f":110,"f2":82,"v":.20,"d":.4});vibre(15)
 		if roue:
 			rl=.12;rf=.10;H.inv=maxf(H.inv,.05)
@@ -305,15 +313,19 @@ func roue_maj(dt:float)->void:
 				var n:=Pouvoirs.L.size();var g:=posmod(roundi((cmd.rv.angle()+PI*.5)/TAU*n),n)
 				if g!=rsel:rsel=g;S.bref("clic",.45,1.1);vibre(8)
 	else:
-		if roue:H.pou().choisit(rsel);sauve()
-		rt=-1;roue=false;H.tO=.25
+		if roue:rp().choisit(rsel);sauve()
+		rt=-1;roue=false
+		if rq=="onde":H.tO=.25
+		else:H.tV=.25
 func sens_roue()->float:return get_viewport().get_visible_rect().size.y/768.0
-# ---------- cadrages : un grand pouvoir recule la camera, la baisse, ouvre le champ, puis la rend
+# ---------- cadrages : un grand pouvoir recule un peu la camera et ouvre le champ ; elle ne tourne pas, ne bascule pas, Duan reste au centre
 var cad:={}
-func cadre(o:Dictionary)->void:var v:=float(cad.get("e",0.0)) if cad.size() else 0.0;cad={"t":0.0,"T":1.5,"d":0.0,"y":0.0,"p":cp,"f":0.0,"x":0.0,"e":v};cad.merge(o,true)
-# ---------- camera a ressorts : elle a du poids, elle suit, elle respire
-var cla:=Vector2.ZERO;var clv:=Vector2.ZERO;var cep:=1.0;var cepv:=1.0;var cept:=0.0;var cbas:=0.0;var cpas:=0.0;var ccad:=Vector3.ZERO;var ccx:=0.0
+func cadre(o:Dictionary)->void:var v:=float(cad.get("e",0.0)) if cad.size() else 0.0;cad={"t":0.0,"T":1.5,"d":0.0,"y":0.0,"f":0.0,"e":v};cad.merge(o,true);cad.d=clampf(float(cad.d)*.6,0.0,1.5);cad.y*=.4;cad.f=clampf(float(cad.f)*.5,0.0,6.0)
+# ---------- camera : Duan au milieu, et seul le doigt la tourne. Le reglage "seule" rend le retour automatique derriere lui
+var cla:=Vector2.ZERO;var clv:=Vector2.ZERO;var cbas:=0.0;var ccad:=Vector3.ZERO
 const LOIN:=[0.0,.62,1.45]
+const MOUST:=[[-.50,.22],[-.24,.50],[.24,.50],[.50,.22]]
+var mk:=[1.0,1.0,1.0,1.0];var mt_:=0
 var pres_:=0
 func camera(dt:float,l:Vector2)->void:
 	var pr:=2 if plan_!=null or pk>0 or cine or H.etat=="exec" else 1
@@ -334,18 +346,19 @@ func _camera(dt:float,l:Vector2)->void:
 	if l!=Vector2.ZERO:clv=clv.lerp(pr_/maxf(dt,.004),ex.call(18))
 	elif fin_ or not cmd.tactile:clv=Vector2.ZERO
 	else:clv*=exp(-dt*8.5)
-	l=pr_+(clv*dt*.55 if cla.length()<.0006 and clv.length()>.05 else Vector2.ZERO);var libre_l:=l.length()<.0004
-	csec=maxf(0,csec-dt*1.3*(1+csec));var s:=csec*csec*.9;var tr:=t*31;cy=wrapf(cy-l.x,-PI,PI);cp=clampf(cp+l.y,-1.05,1.15);cg+=((1.0 if H.guide else 0.0)-cg)*ex.call(9)
+	l=pr_+(clv*dt*.30 if cla.length()<.0006 and clv.length()>.05 else Vector2.ZERO);var libre_l:=l.length()<.0004
+	csec=maxf(0,csec-dt*1.3*(1+csec));var s:=csec*csec*.45;var tr:=t*31;cy=wrapf(cy-l.x,-PI,PI);cp=clampf(cp+l.y,-1.05,1.15);cg+=((1.0 if H.guide else 0.0)-cg)*ex.call(9)
 	clibre=0.0 if not libre_l or H.guide or trait_!="" or H.vi.n in["rayon","jugement"] else clibre+dt;var vs:=clampf((H.vit-5.0)/2.4,0,1) if H.etat=="libre" else 0.0
 	var att_:=.8 if cmd.tactile else 1.6
-	if reg.get("suit",true)and clibre>att_ and H.vit>1.2 and H.etat in["libre","air","franchit"]and not combat:
+	var seule:bool=reg.get("seule",false)
+	if seule and clibre>att_ and H.vit>1.2 and H.etat in["libre","air","franchit"]and not combat:
 		# elle revient derriere lui, plus vite quand il sprinte, et regarde dans la pente
 		var a:=angle_difference(cy,atan2(H.vx,H.vz));var k:=minf(1,(clibre-att_)*1.2)*minf(1,H.vit/3.4)
 		if absf(a)<2.6:cy+=sin(a)*k*(.75+1.15*vs)*dt
 		var pe:=0.0
 		if ville:var f_:=Vector2(H.vx,H.vz).normalized();pe=clampf((C.terre(P.x+f_.x*4,P.z+f_.y*4)-C.terre(P.x-f_.x*1.5,P.z-f_.y*1.5))/5.5,-.5,.5) if H.sol and P.y<C.terre(P.x,P.z)+.6 else 0.0
 		cp+=((.10 if ville else .14)-vs*.035-pe*.42-cp)*k*(.7+.5*vs)*dt
-	elif combat and cmd.tactile and clibre>.7 and not H.guide and trait_=="":
+	elif seule and combat and cmd.tactile and clibre>.7 and not H.guide and trait_=="":
 		# au combat elle ne vole pas la main, elle ramene seulement l'adversaire dans le champ
 		var e=proche(P,9)
 		if e!=null:var a:=angle_difference(cy,atan2(e.pos().x-P.x,e.pos().z-P.z));if absf(a)>.62 and absf(a)<2.7:cy+=signf(a)*(absf(a)-.62)*1.15*minf(1,(clibre-.7)*1.5)*dt
@@ -353,34 +366,27 @@ func _camera(dt:float,l:Vector2)->void:
 	var ce:=0.0
 	if cad.size():
 		cad.t+=dt;var ou:=float(cad.t)<float(cad.T);cad.e=move_toward(float(cad.e),1.0 if ou else 0.0,dt*(4.2 if ou else 1.7));ce=smoothstep(0,1,float(cad.e))
-		if ou and libre_l:cp+=(float(cad.p)-cp)*ex.call(3.2)
-		ccad=ccad.lerp(Vector3(cad.d,cad.y,cad.f),ex.call(7));ccx=lerpf(ccx,cad.x,ex.call(6));if ce<=0 and not ou:cad={}
-	else:ccad=ccad.lerp(Vector3.ZERO,ex.call(5));ccx*=exp(-dt*5)
-	if raz or Vector2(P.x-cs.x,P.z-cs.y).length()>(14.0 if H.vi.pv.glisse or H.vi.n=="faille" else 2.5):cs=Vector4(P.x,P.z,0,0);ck=1;cpr=0;cmo=0;ccb=Vector2.ZERO;cd_=(2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))];cla=Vector2.ZERO;clv=Vector2.ZERO;cq=Vector3.ZERO;cqv=Vector3.ZERO
+		ccad=ccad.lerp(Vector3(cad.d,cad.y,cad.f),ex.call(5));if ce<=0 and not ou:cad={}
+	else:ccad=ccad.lerp(Vector3.ZERO,ex.call(5))
+	if raz or Vector2(P.x-cs.x,P.z-cs.y).length()>(14.0 if H.vi.pv.glisse or H.vi.n=="faille" else 2.5):cs=Vector4(P.x,P.z,0,0);ck=1;cpr=0;cmo=0;mk=[1.0,1.0,1.0,1.0];cd_=(2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))];cla=Vector2.ZERO;clv=Vector2.ZERO;cq=Vector3.ZERO;cqv=Vector3.ZERO
 	var n:=maxi(1,ceili(dt/.012));var h:=minf(dt,.1)/n
-	for i in n:cs.z+=(420*(P.x-cs.x)-41*cs.z)*h;cs.w+=(420*(P.z-cs.y)-41*cs.w)*h;cs.x+=cs.z*h;cs.y+=cs.w*h;cqv+=(-210*cq-15*cqv)*h;cq+=cqv*h;crv+=(-150*cro-17*crv)*h;cro+=crv*h
-	var b:=Vector2.ZERO;var bn:=0.0
-	if combat and not H.guide:
-		for e in E:if e.vivant and e.gr.alerte and e.etat!="fuite":
-			var v:=Vector2(e.pos().x-P.x,e.pos().z-P.z);var d:=v.length()
-			if d<7:b+=v*(1-d/7);bn+=1-d/7
-		if bn>0:b/=bn;b=b.normalized()*minf(.5,b.length()*.2)
-	ccb=ccb.lerp(b,ex.call(2.6));var Y:=H.p.rotation.y;var w:=angle_difference(cy0,Y)/maxf(dt,.004);cy0=Y;cvi+=((clampf(w*H.vit*.0021,-.026,.026) if H.sol else 0.0)-cvi)*ex.call(3.2)
-	cserre=lerpf(cserre,1.0 if H.etat=="exec" else 0.0,ex.call(6));var vit:=minf(1,H.vit/5.8);cd_+=(((2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))]*(1.0 if ville else .6)+vs*.30+ccad.x*ce*(1.0 if ville else .55)+(-.55 if H.vi.n=="rayon" else 0.0)+(.42 if combat and ville else .35 if combat else 0.0)+((2.8 if ville else 1.3) if dragon.on else 0.0)-cg*.75-cserre*.7+(.35 if H.etat=="air" else 0.0)+maxf(0,-(H.vx*sin(cy)+H.vz*cos(cy)))*.13)-cd_)*ex.call(5);cam.fov+=((54+vit*10+vs*3+ccad.z*ce+(3.0*sin(t*23)*.12 if H.vi.n=="rayon" else 0.0)-cg*5-cserre*6+(4 if combat else 0)+(3 if H.etat=="esquive" else 0)+(1-ck)*15)-cam.fov)*ex.call(5)
+	var ce_:=Vector2(H.vx,H.vz)*.92
+	for i in n:cs.z+=(420*(P.x-cs.x)-41*(cs.z-ce_.x))*h;cs.w+=(420*(P.z-cs.y)-41*(cs.w-ce_.y))*h;cs.x+=cs.z*h;cs.y+=cs.w*h;cqv+=(-210*cq-15*cqv)*h;cq+=cqv*h;crv+=(-150*cro-17*crv)*h;cro+=crv*h
+	cserre=lerpf(cserre,1.0 if H.etat=="exec" else 0.0,ex.call(6));var vit:=minf(1,H.vit/5.8);cd_+=(((2.62 if ville else 2.40)+LOIN[int(reg.get("cam",0))]*(1.0 if ville else .6)+vs*.30+ccad.x*ce*(1.0 if ville else .55)+(-.55 if H.vi.n=="rayon" else 0.0)+(.20 if ville else .10)+((2.8 if ville else 1.3) if dragon.on else 0.0)-cg*.75-cserre*.7+(.35 if H.etat=="air" else 0.0)+maxf(0,-(H.vx*sin(cy)+H.vz*cos(cy)))*.13)-cd_)*ex.call(5);cam.fov+=((56+vit*5+vs*2+ccad.z*ce+(3.0*sin(t*23)*.12 if H.vi.n=="rayon" else 0.0)-cg*5-cserre*6+(1-ck)*15)-cam.fov)*ex.call(5)
 	var S:=sin(cy);var K:=cos(cy);var c_:=cos(cp);var d:=Vector3(S*c_,-sin(cp),K*c_);ch+=(P.y-ch)*(1-exp(-dt*(14.0 if absf(P.y-ch)>1.3 else 5.5 if H.etat in["air","franchit"]else 9.0)));cbas+=(vs-cbas)*ex.call(3)
 	if raz:ch=P.y;raz=false
-	# l'epaule change de cote quand un mur mange la vue
-	var ha:=Vector3(P.x,ch+1.45,P.z);var dte:=C.rayon(ha,ha+Vector3(-K*.85,0,S*.85)-d*.9,.08,true);var gau:=C.rayon(ha,ha+Vector3(K*.85,0,-S*.85)-d*.9,.08,true)
-	if dte.size()and gau.is_empty():cept+=dt;if cept>.18:cepv=-1.0
-	elif dte.is_empty():cept-=dt;if cept<-1.1 or gau.size():cepv=1.0
-	cept=clampf(cept,-1.2,.3);cep+=(cepv-cep)*ex.call(3.4)
-	var ep:=(.42+cg*.16+cpr*.30+(.16 if H.vi.n=="rayon" else 0.0)+ccx*ce)*cep;var y:=ch+1.50-vit*.03-cbas*.13+cg*.08+(1-ck)*.34+ccad.y*ce;var a:=Vector3(P.x-K*ep*.4,y,P.z+S*ep*.4);var o:=Vector3(cs.x-K*ep*.4+ccb.x,y,cs.y+S*ep*.4+ccb.y);var r:=C.rayon(a,o,.16,true)
+	# le regard passe juste au-dessus de sa tete : il reste au milieu sans cacher ce qu'on vise
+	var y:=ch+1.66-vit*.03-cbas*.06+cg*.34+(1-ck)*.20+ccad.y*ce;var a:=Vector3(P.x,y,P.z);var o:=Vector3(cs.x,y,cs.y);var r:=C.rayon(a,o,.16,true)
 	if r.size():o=a.lerp(o,maxf(0,r.t-.1))
-	var but:=o-d*cd_+Vector3(-K*ep,0,S*ep);r=C.rayon(o,but,.17,true);var k:=maxf(.15,r.t-.03) if r.size()else 1.0;ck=k if k<ck else ck+(k-ck)*ex.call(4);var x:=o.lerp(but,ck);var lo:=x.distance_to(o);var pr:=clampf((1.75-lo)/1.1,0,1);cpr+=(pr-cpr)*ex.call(7);x.y=maxf(x.y,maxf(.22,C.terre(x.x,x.z)+.28) if ville else .25);var hm:=0.0
+	var but:=o-d*cd_;r=C.rayon(o,but,.17,true);var k:=maxf(.15,r.t-.03) if r.size()else 1.0;var ks:=k
+	# deux antennes de chaque cote, une par image, sentent le mur avant qu'il ne gene : elle s'approche en glissant, jamais d'un coup
+	mt_=(mt_+1)%4;r=C.rayon(o,o-d.rotated(Vector3.UP,MOUST[mt_][0])*cd_,.12,true);mk[mt_]=lerpf(1.0,maxf(.15,r.t-.03),MOUST[mt_][1]) if r.size()else 1.0
+	for z in mk:ks=minf(ks,z)
+	ck+=maxf((ks-ck)*ex.call(16 if k<ck else 5),-dt*10.0/cd_) if ks<ck else (ks-ck)*ex.call(2.2);var x:=o.lerp(but,ck);var lo:=x.distance_to(o);var pr:=clampf((1.75-lo)/1.1,0,1);cpr+=(pr-cpr)*ex.call(7);x.y=maxf(x.y,maxf(.22,C.terre(x.x,x.z)+.28) if ville else .25);var hm:=0.0
 	if pr>0:
 		# dos au mur : la camera passe par-dessus l'epaule, sans traverser un plafond
 		var mx:=.40+clampf((.95-lo)/.45,0,1)*.34;r=C.rayon(x,x+Vector3(0,1.25,0),.12,true);hm=pr*minf(mx,maxf(0,r.t*1.25-.1) if r.size()else mx)
-	cmo+=(hm-cmo)*ex.call(7);x.y+=cmo;d.y-=cmo*(.40+maxf(0,cmo-.40)*1.1);d=d.normalized();var vq:=t*1.0;var am_:=.0045+.010*cbas;var bo:=Vector2(sin(vq*.83)+.6*sin(vq*1.97+1.3),sin(vq*1.11+.7)+.5*sin(vq*2.43))*am_;x+=Vector3(-K,0,S)*bo.x;x.y+=bo.y;cam.position=Vector3(x.x+sin(tr)*s*.5+cq.x,maxf(x.y+cos(tr*1.27)*s*.5+cq.y,x.y-.35),x.z+cq.z);cam.look_at(x+d+cq*Vector3(.4,.55,.4));cam.rotate_object_local(Vector3.BACK,sin(tr*.8)*s*.05+cro+cvi+bo.x*.12);H.p.visible=lo>.6
+	cmo+=(hm-cmo)*ex.call(7);x.y+=cmo;d.y-=cmo*(.40+maxf(0,cmo-.40)*1.1);d=d.normalized();var vq:=t*1.0;var am_:=.0025+.002*cbas;var bo:=Vector2(sin(vq*.83)+.6*sin(vq*1.97+1.3),sin(vq*1.11+.7)+.5*sin(vq*2.43))*am_;x+=Vector3(-K,0,S)*bo.x;x.y+=bo.y;var cu:=cq*.45;cam.position=Vector3(x.x+sin(tr)*s*.5+cu.x,maxf(x.y+cos(tr*1.27)*s*.5+cu.y,x.y-.35),x.z+cu.z);cam.look_at(x+d+cu);cam.rotate_object_local(Vector3.BACK,sin(tr*.8)*s*.05+cro*.35+bo.x*.12);H.p.visible=lo>.6
 func vise(dt:float)->void:
 	if not H.guide:verrou=null;cible=H.pos()+Vector3(0,1.3,0)-cam.global_basis.z*5;return
 	var d:=-cam.global_basis.z;var a:=cam.global_position+d*2.6;var r:=C.rayon(a,a+d*30);var L:float=r.t*30 if r.size()else 30.0;var b=null;var bs:=.105

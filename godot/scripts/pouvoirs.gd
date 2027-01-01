@@ -1,4 +1,4 @@
-# Les pouvoirs des dix anneaux : celui que la roue a choisi, ses gestes, ses coups, son cadrage
+# Les pouvoirs des dix anneaux : celui que la roue a choisi, ses gestes, ses coups, son cadrage. Quand un pouvoir violet a besoin du corps, ils partent sans lui
 class_name Pouvoirs
 const L:=[{"n":"onde","t":"Onde","d":"Le sol se fend tout autour","c":28.0},{"n":"fouet","t":"Fouet","d":"Les dix en chaîne, devant toi","c":18.0},{"n":"rafale","t":"Rafale","d":"Un par un, sur plusieurs cibles","c":22.0},{"n":"etau","t":"Étau","d":"Saisit un homme et l’écrase","c":26.0},{"n":"tornade","t":"Tornade","d":"Elle avance et emporte","c":38.0},{"n":"meteores","t":"Météores","d":"Ils retombent du ciel","c":45.0}]
 var J;var H;var i:=0;var n:="";var t:=0.0;var ph:=0;var pris=null;var libre:=true;var vus:={};var P1:=Vector3.ZERO;var dir:=Vector3.FORWARD;var haut:=8.0;var file:=[];var to_:={};var cone:MeshInstance3D;var marge:=0.0
@@ -8,6 +8,12 @@ func _init(h)->void:
 		var y:=k/14.0;var a:=q/28.0*TAU;var r:=.42+y*y*2.3+.25*y;V.append(Vector3(cos(a)*r,y*5.4,sin(a)*r));N.append(Vector3(cos(a),-.55,sin(a)).normalized());U.append(Vector2(q/28.0,y))
 		if k<14 and q<28:var o:=k*29+q;I.append_array([o,o+1,o+30,o,o+30,o+29])
 	A[0]=V;A[1]=N;A[4]=U;A[12]=I;var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A);cone=MeshInstance3D.new();cone.mesh=m;var x:=ShaderMaterial.new();x.shader=load("res://shaders/tornade.gdshader");cone.material_override=x;cone.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;cone.visible=false;cone.custom_aabb=AABB(Vector3(-5,-1,-5),Vector3(10,8,10));J.add_child(cone)
+var corps:=true
+func _va(g:String,f:float,o:Dictionary)->void:if corps:H.va("pouvoir",g,f,o)
+func _j(g:String,f:float,o:={})->void:if corps:H.p.joue(g,f,o)
+func _t(a:float,d:float)->void:if corps:H.p.tourne(a,d)
+func _rend()->void:
+	finit();if corps:H.va("libre")
 func q()->Dictionary:return L[i]
 func choisit(k:int)->void:i=posmod(k,L.size());J.sauve_.pouvoir=i
 func cout()->float:return float(L[i].c)
@@ -23,22 +29,28 @@ func proches(P:Vector3,r:float,d:=Vector3.ZERO,k:=-1.0)->Array:
 func lance()->bool:
 	if J.dragon.on or not H.arme_ or n!="":return false
 	if H.en<cout():J.vide();return false
-	if L[i].n=="onde":H.onde();return true
+	if L[i].n=="onde" and corps:H.onde();return true
 	if H.guide:H.lache_guide()
 	J.trait_coupe();var D:Vector3=H.dirv() if J.cmd.x!=0 or J.cmd.y!=0 else regard();var P:Vector3=H.pos();dir=D;file=[];vus={};pris=null;ph=0
 	if L[i].n=="etau":
 		var c:=proches(P,15,regard(),.35);c=c.filter(func(e):return J.voit(P,e.pos()));if c.is_empty():c=proches(P,6)
 		if c.is_empty():J.message("Personne à saisir");return false
 		pris=c[0];var v:Vector3=pris.pos()-P;dir=Vector3(v.x,0,v.z).normalized()
-	n=L[i].n;t=0;libre=false;H.en-=cout();H.inv=maxf(H.inv,.6);H.porte=true;H.p.tourne(atan2(dir.x,dir.z),.07);call("_"+n);return true
+	n=L[i].n;t=0;libre=false;H.en-=cout();H.inv=maxf(H.inv,.6);H.porte=H.porte or corps;_t(atan2(dir.x,dir.z),.07);call("_"+n);return true
 func finit()->void:
 	if n in["fouet","etau"]:H.a.fin_figure()
 	if pris!=null and pris.etat=="tenu":pris.lache(dir,3,1)
-	n="";libre=true;pris=null;H.p.main("R",Vector3.ZERO,0)
+	n="";libre=true;pris=null;if corps:H.p.main("R",Vector3.ZERO,0)
 # interrompu : esquive, mort, scene
 func coupe()->void:
 	if n!="":file=[];finit()
 	if to_.size() and(J.cine or not J.en_jeu):_to_fin()
+# ---- onde sans le corps : la meme, portee par les anneaux seuls
+func _onde()->void:
+	H.a.figure("onde",{"im":.42,"R":6.5+J.am("onde")*1.8,"T":.92,"ech":1.6});J.cadre({"T":1.3,"d":1.5,"f":9.0});J.pu.charge=.42;J.pu.blocs(H.pos(),22,1.5,7,.42,.8);J.S.ton({"f":46,"f2":150,"v":.5,"d":.42})
+func _m_onde(_dt:float)->void:
+	if ph==0 and t>=.42:ph=1;H.souffle(6.5,24,1.1)
+	if t>.84:_rend()
 # ---- fouet
 func _ang(x:float)->float:
 	# droite, gauche, puis retour : les temps sont ceux du bras capture
@@ -48,7 +60,7 @@ func _ang(x:float)->float:
 	return lerpf(2.35,-2.1,smoothstep(.98,1.38,x))
 func _ext(x:float)->float:return smoothstep(.10,.34,x)*(1-smoothstep(1.36,1.62,x))
 func _fouet()->void:
-	H.va("pouvoir","fouet",.10,{"force":true});H.a.figure("fouet",{"T":1.62,"an":_ang,"ext":_ext,"ech":1.55});J.cadre({"T":1.5,"d":1.25,"y":.18,"p":.20,"f":7.0});J.S.bruit({"f":380,"f2":1500,"q":.8,"v":.30,"a":.12,"d":.22});J.S.bruit({"t":.30,"f":2600,"f2":420,"q":.7,"v":.62,"a":.02,"d":.30});J.S.bruit({"t":1.05,"f":2300,"f2":380,"q":.7,"v":.62,"a":.02,"d":.32})
+	_va("fouet",.10,{"force":true});H.a.figure("fouet",{"T":1.62,"an":_ang,"ext":_ext,"ech":1.55});J.cadre({"T":1.5,"d":1.25,"y":.18,"p":.20,"f":7.0});J.S.bruit({"f":380,"f2":1500,"q":.8,"v":.30,"a":.12,"d":.22});J.S.bruit({"t":.30,"f":2600,"f2":420,"q":.7,"v":.62,"a":.02,"d":.30});J.S.bruit({"t":1.05,"f":2300,"f2":380,"q":.7,"v":.62,"a":.02,"d":.32})
 func _m_fouet(dt:float)->void:
 	var P:Vector3=H.pos();var s:=0 if t<.80 else 1
 	if ph<2 and t>(.42 if ph==0 else 1.18):ph+=1;J.son("geste",P,.9,.6);J.secoue(.20);J.cq+=dir*.10
@@ -67,11 +79,12 @@ func _m_fouet(dt:float)->void:
 		var bo:Vector3=H.a.d[9].x;J.casse(bo,.7,24*dt*8)
 		if J.ville and bo.y-J.C.terre(bo.x,bo.z)<1.6 and randf()<dt*30:J.fx.poussiere(Vector3(bo.x,J.C.terre(bo.x,bo.z),bo.z),1,.4,.11)
 	if t>1.40:libre=true
-	if t>1.62 or(t>1.48 and J.cmd.x*J.cmd.x+J.cmd.y*J.cmd.y>.1):finit();H.va("libre")
+	if t>1.62 or(t>1.48 and J.cmd.x*J.cmd.x+J.cmd.y*J.cmd.y>.1):_rend()
 # ---- rafale
 const TR:=[[5,.20],[6,.245],[0,.335],[1,.375],[7,.545],[8,.585],[9,.625],[2,.735],[3,.775],[4,.82]]
 func _rafale()->void:
-	H.va("pouvoir","rafale",.08,{"force":true});H.p.piste.vit=1.05;for z in TR:file.append(z.duplicate());J.cadre({"T":1.1,"d":-.15,"y":.02,"p":.06,"f":-3.0,"x":.42});J.S.ton({"f":70,"f2":190,"v":.3,"d":.25})
+	_va("rafale",.08,{"force":true});if corps:H.p.piste.vit=1.05
+	for z in TR:file.append(z.duplicate());J.cadre({"T":1.1,"d":-.15,"y":.02,"p":.06,"f":-3.0,"x":.42});J.S.ton({"f":70,"f2":190,"v":.3,"d":.25})
 func _m_rafale(_dt:float)->void:
 	while file.size() and t>=file[0][1]:
 		var z:Array=file.pop_front();var P:Vector3=H.pos();var c:=proches(P,17,dir,.25).filter(func(e):return e.etat!="rend" and J.voit(P,e.pos()));var e=null
@@ -80,22 +93,22 @@ func _m_rafale(_dt:float)->void:
 		if e==null:
 			var r:Dictionary=J.C.rayon(P+Vector3(0,1.3,0),but,.05)
 			if r.size():but=r.p
-		else:var v:Vector3=e.pos()-P;var g:=atan2(v.x,v.z);if absf(angle_difference(H.p.rotation.y,g))<.9:H.p.tourne(g,.09)
+		else:var v:Vector3=e.pos()-P;var g:=atan2(v.x,v.z);if absf(angle_difference(H.p.rotation.y,g))<.9:_t(g,.09)
 		var dec:=Vector3(randf_range(-.16,.16),randf_range(-.28,.32),randf_range(-.16,.16));var su:=func()->Vector3:return e.pos()+Vector3(0,1.15,0)+dec if e!=null else but
 		H.a.tire(z[0],{"f":su,"v":44.0,"T":.8,"ech":2.1,"fin":func(a,x:Vector3):_perce(e,x,(x-H.pos()).normalized(),nb)})
 		J.son("sort",H.pos(),.8,1.25);J.cq-=dir*.035;J.crv+=randf_range(-.10,.10);H.p.encaisse("L" if z[0]<5 else "R",-.5);var pg:Vector3=H.p.os("wrist.L" if z[0]<5 else "wrist.R");J.pu.lueur(pg,22,.14);J.pu.bulle(pg+dir*.25,.75,.16,.06);J.fx.gerbe(pg,7,dir,7,Vector3(3,1.3,.35))
 	if t>.92:libre=true
-	if t>1.24 or(t>1.02 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):finit();H.va("libre")
+	if t>1.24 or(t>1.02 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):_rend()
 func _perce(e,x:Vector3,D:Vector3,nb:int)->void:
 	var f:=Vector3(D.x,0,D.z).normalized();J.pu.bulle(x,1.15,.22,.05);J.pu.lueur(x,16,.16);J.fx.gerbe(x,9,-D,5,Vector3(3,1.3,.35));J.son("ricochet",x,.7,randf_range(.85,1.2));J.secoue(.09)
 	if e!=null and e.vivant and x.distance_to(e.pos()+Vector3(0,1.1,0))<1.4:e.touche(12+J.am("guide")*2,f,1.1 if nb in[0,3,6] else .5,.5,true);J.fx.impact(x,f,.4);J.son("coup",x,.7,1.1);J.compte(1);J.gel=maxf(J.gel,.014);e.effraie(.05)
 	else:J.casse(x,.6,16)
 # ---- etau
 func _etau()->void:
-	H.va("pouvoir","leve",.12,{"force":true,"vit":1.15});var e=pris;H.a.figure("etau",{"T":6.0,"c":func():return e.pos(),"ech":1.7});J.cadre({"T":2.4,"d":1.1,"y":-.10,"p":-.04,"f":5.0,"x":.95});J.S.ton({"f":52,"f2":130,"v":.45,"d":.9});J.S.bruit({"f":300,"f2":1400,"q":.7,"v":.3,"a":.2,"d":.5})
+	_va("leve",.12,{"force":true,"vit":1.15});var e=pris;H.a.figure("etau",{"T":6.0,"c":func():return e.pos(),"ech":1.7});J.cadre({"T":2.4,"d":1.1,"y":-.10,"p":-.04,"f":5.0,"x":.95});J.S.ton({"f":52,"f2":130,"v":.45,"d":.9});J.S.bruit({"f":300,"f2":1400,"q":.7,"v":.3,"a":.2,"d":.5})
 func _m_etau(dt:float)->void:
 	var e=pris;var P:Vector3=H.pos();var bon:bool=e!=null and e.vivant
-	if bon and ph<4:var v:Vector3=e.pos()-P;H.pivote(atan2(v.x,v.z),10,dt)
+	if bon and ph<4 and corps:var v:Vector3=e.pos()-P;H.pivote(atan2(v.x,v.z),10,dt)
 	match ph:
 		0:if t>.34:
 			ph=1;P1=e.pos() if bon else P+dir*4;haut=minf(2.7,plafond(P1,4.6)-2.0)
@@ -105,8 +118,8 @@ func _m_etau(dt:float)->void:
 			else:J.son("aspire",P1,.7,1.3);J.son("cri",P1,.7,.9);J.fx.poussiere(P1,12,.8)
 		1:
 			if randf()<dt*22 and bon:var c:Vector3=e.pos()+Vector3(0,1,0);J.pu.arc(H.p.os("wrist.R"),c,.09,.8);J.pu.arc(c+Vector3(randf_range(-.6,.6),randf_range(-.9,.9),randf_range(-.6,.6)),c,.1,1)
-			if t>1.02 and H.p.piste.c.nom=="leve":H.p.joue("tient",.14)
-			if t>1.22:ph=2;H.p.joue("abat",.09,{"force":true,"vit":1.25});J.S.bruit({"f":900,"f2":90,"q":.7,"v":.6,"a":.05,"d":.35})
+			if t>1.02 and H.p.piste.c.nom=="leve":_j("tient",.14)
+			if t>1.22:ph=2;_j("abat",.09,{"force":true,"vit":1.25});J.S.bruit({"f":900,"f2":90,"q":.7,"v":.6,"a":.05,"d":.35})
 			if H.a.fg!=null:H.a.fg.serre=smoothstep(.5,1.2,t)
 		2:
 			# le bras tombe : l'homme suit le poing
@@ -120,16 +133,16 @@ func _m_etau(dt:float)->void:
 		3,5:
 			if t>1.85:libre=true
 			if ph==5 and t>1.75:H.a.fin_figure()
-	if t>2.25 or(ph in[3,5] and t>1.95 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):finit();H.va("libre")
+	if t>2.25 or(ph in[3,5] and t>1.95 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):_rend()
 # ---- tornade : il tourne sur lui-meme, les anneaux prennent le mouvement et la colonne part seule
 func _tornade()->void:
-	H.va("pouvoir","tornade",.10,{"force":true,"vit":1.12});H.a.figure("tornade",{"T":9.0,"amp":.42,"ech":1.5,"c":func():return H.pos()});J.cadre({"T":2.6,"d":1.4,"y":.20,"p":.06,"f":8.0,"x":.6});J.S.bruit({"f":140,"f2":620,"q":.6,"v":.55,"a":.9,"d":.7});H.inv=1.2
+	_va("tornade",.10,{"force":true,"vit":1.12});H.a.figure("tornade",{"T":9.0,"amp":.42,"ech":1.5,"c":func():return H.pos()});J.cadre({"T":2.6,"d":1.4,"y":.20,"p":.06,"f":8.0,"x":.6});J.S.bruit({"f":140,"f2":620,"q":.6,"v":.55,"a":.9,"d":.7});H.inv=1.2
 func _m_tornade(_dt:float)->void:
 	if ph==0 and t>.98:
 		ph=1;var P:Vector3=H.pos();to_={"p":P+dir*1.7,"d":dir,"t":0.0,"T":3.6+J.am("onde")*.4,"n":0.0,"pr":{},"s":0.0,"h":plafond(P+dir*2,6.4)};if H.a.fg==null or H.a.fg.n!="tornade":H.a.figure("tornade",{"T":9.0,"ech":1.5,"c":Callable()})
 		H.a.fg.c=func():return to_.get("p",H.pos());J.son("onde",P,.8,1.3);J.secoue(.35);J.pu.seisme(P+dir*1.4,2.6,.5);J.herbe_onde(P,8)
 	if t>1.35:libre=true
-	if t>1.85 or(t>1.45 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):finit();H.va("libre")
+	if t>1.85 or(t>1.45 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):_rend()
 func _to_fin()->void:
 	for id in to_.pr:var e=to_.pr[id][0];if is_instance_valid(e) and e.etat=="tenu":var v:Vector3=e.pos()-to_.p;e.lache(Vector3(v.x,0,v.z).normalized(),8.5,3.4)
 	to_={};if H.a.fg!=null and H.a.fg.n=="tornade":H.a.fin_figure()
@@ -140,7 +153,7 @@ func _to_maj(dt:float)->void:
 	var av:Vector3=o.p;var P:Vector3=av+(o.d as Vector3)*dt*3.4*u;var z:Array=J.C.pousse(P,.5,1.2);if z[1]:o.d=(o.d as Vector3).rotated(Vector3.UP,dt*3)
 	P=z[0];P.y=lerpf(P.y,J.C.sol(P.x,P.z,P.y+.5,.8),1-exp(-dt*9));o.p=P
 	for e in J.E:
-		if o.pr.has(e.id)or not e.vivant or e.etat in["fuite","libre"]:continue
+		if o.pr.has(e.id)or not e.vivant or e.etat in["fuite","libre","tenu"]:continue
 		var v:Vector3=e.pos()-P
 		if absf(v.y)<2.5 and Vector2(v.x,v.z).length()<2.15:
 			var n_:int=o.pr.size();var a0:=atan2(v.z,v.x);var t0:float=o.t
@@ -159,16 +172,16 @@ func _to_maj(dt:float)->void:
 	if fin:J.pu.bulle(P+Vector3(0,1.4,0),4.2,.45,.07);J.son("onde",P,.7,1.2);J.secoue(.25);_to_fin()
 # ---- meteores
 func _meteores()->void:
-	var P:Vector3=H.pos();haut=plafond(P,9.5);H.va("pouvoir","appel",.12,{"force":true,"vit":1.2});H.a.figure("monte",{"T":4.0,"im":.95,"haut":haut-1.0,"ech":1.9});J.cadre({"T":3.0,"d":1.2,"y":-.30,"p":-.24,"f":10.0,"x":.45});J.S.ton({"f":60,"f2":240,"v":.45,"d":1.1});J.S.bruit({"f":200,"f2":2400,"q":.6,"v":.4,"a":.7,"d":.4});J.pu.charge=.9;J.pu.blocs(P,20,1.4,5,1.0,.8);H.inv=1.6
+	var P:Vector3=H.pos();haut=plafond(P,9.5);_va("appel",.12,{"force":true,"vit":1.2});H.a.figure("monte",{"T":4.0,"im":.95,"haut":haut-1.0,"ech":1.9});J.cadre({"T":3.0,"d":1.2,"y":-.30,"p":-.24,"f":10.0,"x":.45});J.S.ton({"f":60,"f2":240,"v":.45,"d":1.1});J.S.bruit({"f":200,"f2":2400,"q":.6,"v":.4,"a":.7,"d":.4});J.pu.charge=.9;J.pu.blocs(P,20,1.4,5,1.0,.8);H.inv=1.6
 	var c:=proches(P,15,dir,-.1).filter(func(e):return J.voit(P,e.pos()));var F:=P+dir*6.0;if c.size():F=c[0].pos()
 	for k in 10:
 		var e=c[k%c.size()] if c.size() else null;var a:=k*2.4;var r:=.55+.42*sqrt(k)*1.5;file.append({"t":1.08+k*.125,"e":e if k<c.size()*2 else null,"x":F+Vector3(cos(a)*r,0,sin(a)*r),"i":9-k,"k":k})
 func _m_meteores(dt:float)->void:
-	if ph==0 and t>.92:ph=1;H.p.joue("abat",.10,{"force":true,"vit":1.0});J.cadre({"T":2.0,"d":1.5,"y":.20,"p":.10,"f":9.0,"x":.75})
+	if ph==0 and t>.92:ph=1;_j("abat",.10,{"force":true,"vit":1.0});J.cadre({"T":2.0,"d":1.5,"y":.20,"p":.10,"f":9.0,"x":.75})
 	if t<1.0 and randf()<dt*40:var a:=randf()*TAU;J.fx.un(H.pos()+Vector3(cos(a)*1.3,.1,sin(a)*1.3),Vector3(0,randf_range(4,8),0),.8,.012,0,Vector3(3,1.3,.3),-1)
 	_chute();if t>1.75:libre=true
 	if t>2.35 or(t>1.85 and H.J.cmd.x*H.J.cmd.x+H.J.cmd.y*H.J.cmd.y>.1):
-		pluie.append_array(file);dt_=t;file=[];finit();H.va("libre")
+		pluie.append_array(file);dt_=t;file=[];_rend()
 var pluie:=[];var dt_:=0.0
 func _chute()->void:
 	while file.size() and t>=file[0].t:_tombe(file.pop_front())
@@ -191,7 +204,11 @@ func maj(dt:float)->void:
 	if pluie.size():
 		dt_+=dt
 		while pluie.size() and dt_>=pluie[0].t:_tombe(pluie.pop_front())
-	if n!="" and H.etat!="pouvoir":coupe()
+	if n!="":
+		if corps:
+			if H.etat!="pouvoir":coupe()
+		elif H.etat=="mort" or J.cine or J.dragon.on:coupe()
+		else:t+=dt;call("_m_"+n,dt)
 func geste(dt:float)->void:
 	t+=dt;H.racine(18,dt,.9 if n!="tornade" else 1.0);var g:=n
 	if g!="":call("_m_"+g,dt)

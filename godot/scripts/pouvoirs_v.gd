@@ -1,10 +1,13 @@
 # Les six pouvoirs des quatre violets : trou noir, rayon, roues, temps fige, faille, jugement
 class_name PouvoirsV
-const L:=[{"n":"sing","ic":"trou","t":"Trou noir","d":"Tout est aspiré, puis rejeté","c":55.0},{"n":"rayon","ic":"rayon","t":"Rayon","d":"Dirige-le du pouce, il brûle tout","c":45.0},{"n":"roues","ic":"roues","t":"Roues","d":"Quatre roues géantes qui broient et s’écrasent","c":45.0},{"n":"temps","ic":"temps","t":"Temps figé","d":"Tout s’arrête, tes coups tombent d’un bloc","c":60.0},{"n":"faille","ic":"faille","t":"Faille","d":"Tu frappes de portail en portail","c":50.0},{"n":"jugement","ic":"jugement","t":"Jugement","d":"Le ciel s’ouvre, guide la colonne du pouce","c":80.0}]
+const L:=[{"n":"sing","ic":"trou","t":"Trou noir","d":"Tout est aspiré, puis rejeté","c":40.0},{"n":"rayon","ic":"rayon","t":"Rayon","d":"Dirige-le du pouce, il brûle tout","c":35.0},{"n":"roues","ic":"roues","t":"Roues","d":"Quatre roues géantes qui broient et s’écrasent","c":35.0},{"n":"temps","ic":"temps","t":"Temps figé","d":"Tout s’arrête, tes coups tombent d’un bloc","c":45.0},{"n":"faille","ic":"faille","t":"Faille","d":"Tu frappes de portail en portail","c":38.0},{"n":"jugement","ic":"jugement","t":"Jugement","d":"Le ciel s’ouvre, guide la colonne du pouce","c":60.0}]
 const VI:=Vector3(1.4,.5,3.2)
 var v;var J;var H;var d:Array;var i:=0;var n:="";var t:=0.0;var ph:=0;var pris_:=false;var C:=Vector3.ZERO;var dir:=Vector3.FORWARD;var pris:=[];var gros:=0.0;var fr:=0.0;var dg:=0.0;var att:=0.0;var sonr:=0.0;var B_:=Vector3.ZERO;var le:=0.0;var lp:=Vector3.ZERO;var tl:=.8;var som:=0.0;var soc:=0.0
 # roues, temps, faille
 var pouce:=Vector2.ZERO;var ro_:=[];var gel_:={};var R:=0.0;var file:=[];var k_:=0;var glisse:=false;var g0:=Vector3.ZERO;var g1:=Vector3.ZERO;var cib=null;var frap:=false;var tt:=0.0;var po_:=[0.0,0.0];var poc:=[0.0,0.0]
+# corps : Duan fait le geste ; sinon les dix le prennent et les violets partent seuls
+var corps:=true
+func besoin()->bool:return L[i].n in["rayon","faille","jugement"]
 func _init(w)->void:v=w;J=w.J;H=w.H;d=w.d;i=clampi(int(J.sauve_.get("pouvoirv",0)),0,L.size()-1)
 func q()->Dictionary:return L[i]
 func choisit(k:int)->void:i=posmod(k,L.size());J.sauve_.pouvoirv=i
@@ -29,9 +32,10 @@ func lance()->bool:
 	if v.jauge<cout():J.message("Les violets se rechargent");J.vibre(15);return false
 	if H.guide:H.lache_guide()
 	J.trait_coupe();var P:Vector3=H.pos();dir=H.dirv() if J.cmd.x!=0 or J.cmd.y!=0 else H.po.regard()
-	n=L[i].n;t=0;ph=0;pris_=true;tl=.8;fr=0;dg=0;v.jauge-=cout();H.inv=maxf(H.inv,.7);H.porte=true;H.p.tourne(atan2(dir.x,dir.z),.07);v.prend();for a in d:a.haut=.5;a.roule=0;a.av=1.0;a.lu=.15;a.dur=.3;a.X=P+dir*1.5+Vector3(0,1.3,0)
+	n=L[i].n;t=0;ph=0;pris_=corps;tl=.8;fr=0;dg=0;v.jauge-=cout();H.inv=maxf(H.inv,.7);if corps:H.porte=true;H.p.tourne(atan2(dir.x,dir.z),.07)
+	v.prend();for a in d:a.haut=.5;a.roule=0;a.av=1.0;a.lu=.15;a.dur=.3;a.X=P+dir*1.5+Vector3(0,1.3,0)
 	call("_"+n);return true
-func _geste(g:String,vit:=1.0,fondu:=.09)->void:H.va("violet",g,fondu,{"force":true,"vit":vit})
+func _geste(g:String,vit:=1.0,fondu:=.09)->void:if corps:H.va("violet",g,fondu,{"force":true,"vit":vit})
 # le heros, pendant le geste
 func geste(dt:float)->void:
 	H.vx=H.lis(H.vx,0,12,dt);H.vz=H.lis(H.vz,0,12,dt)
@@ -69,7 +73,9 @@ func _sing()->void:
 		but=Vector3.ZERO;var k:=mini(3,c.size());for m in k:but+=c[m].pos()/k
 		if Vector2(but.x-P.x,but.z-P.z).length()<3.2:but=P+D0*3.6
 	but=devant(P,Vector3(but.x,P.y,but.z),1.3,3.0)
-	but.y=J.C.sol(but.x,but.z,P.y+1.0,1.2);C=but+Vector3(0,minf(2.1,H.po.plafond(but,3.4)-.6),0);pris=[];gros=0;var D:=but-P;H.p.tourne(atan2(D.x,D.z),.08);_geste("pousse",1.25);tl=.85;J.cadre({"T":2.9,"d":1.6,"y":.15,"p":.07,"f":10.0,"x":.7});for a in d:a.dur=.30;a.haut=.9
+	but.y=J.C.sol(but.x,but.z,P.y+1.0,1.2);C=but+Vector3(0,minf(2.1,H.po.plafond(but,3.4)-.6),0);pris=[];gros=0;var D:=but-P
+	if corps:H.p.tourne(atan2(D.x,D.z),.08)
+	_geste("pousse",1.25);tl=.85;J.cadre({"T":2.9,"d":1.6,"y":.15,"p":.07,"f":10.0,"x":.7});for a in d:a.dur=.30;a.haut=.9
 	J.S.ton({"f":44,"f2":30,"v":.6,"d":1.9,"a":.4});J.S.bruit({"f":1600,"f2":120,"q":.7,"v":.45,"a":1.2,"d":.5});J.son("sort",P,1,.6);J.vibre(40)
 func _m_sing(dt:float)->void:
 	var T1:=.46;var T2:=2.10
@@ -78,7 +84,7 @@ func _m_sing(dt:float)->void:
 	if ph==1:
 		var u:=(t-T1)/(T2-T1);gros=lerpf(gros,(1.05+.35*u+.04*sin(t*31)) if t<T2-.14 else .12,1-exp(-dt*(7.0 if t<T2-.14 else 26.0)));le=3.2*gros;lp=C
 		for e in J.E:
-			if not e.vivant or pris.has(e)or e.etat=="libre":continue
+			if not e.vivant or pris.has(e)or e.etat in["libre","tenu"]:continue
 			var w:Vector3=C-e.pos();var l:=Vector2(w.x,w.z).length()
 			if l<9.5 and absf(w.y)<5:
 				if e.boss:
@@ -214,7 +220,7 @@ func _degel(un_=null)->void:
 func _m_temps(dt:float)->void:
 	if ph==0:
 		if t>.58:
-			ph=1;pris_=true;soc=.72;v.dome.visible=true;v.dome.position=C;J.pu.bulle(C+Vector3(0,1.2,0),11,.7,.11,1.0);J.fx.onde(C,10,.8,1.0);J.pu.lueur(C+Vector3(0,2,0),80,.6,1.0);J.son("onde",C,1,.5);J.son("aspire",C,.9,.5);J.secoue(.3);J.vibre(90);if int(J.sauve_.get("tps",0))<3:J.sauve_.tps=int(J.sauve_.get("tps",0))+1;J.message("Frappe : tout tombera d’un bloc")
+			ph=1;pris_=corps;soc=.72;v.dome.visible=true;v.dome.position=C;J.pu.bulle(C+Vector3(0,1.2,0),11,.7,.11,1.0);J.fx.onde(C,10,.8,1.0);J.pu.lueur(C+Vector3(0,2,0),80,.6,1.0);J.son("onde",C,1,.5);J.son("aspire",C,.9,.5);J.secoue(.3);J.vibre(90);if int(J.sauve_.get("tps",0))<3:J.sauve_.tps=int(J.sauve_.get("tps",0))+1;J.message("Frappe : tout tombera d’un bloc")
 		return
 	if ph==1:
 		R=lerpf(R,9.0,1-exp(-dt*7));tt+=dt;le=.9;lp=C+Vector3(0,3.2,0)
@@ -310,16 +316,17 @@ func _jugement()->void:
 func _m_jugement(dt:float)->void:
 	if H.etat!="violet" and ph<2:ph=2;tt=0
 	if ph<2:
-		# le pouce (ou le manche) pousse la colonne sur le sol ; au repos, elle glisse vers l'homme le plus proche
+		# le pouce (ou le manche) pousse la colonne sur le sol, et la vue suit la colonne s'il la pousse hors champ ; au repos, elle glisse vers l'homme le plus proche sans faire tourner la vue
 		var P:Vector3=H.pos();var fo:=Vector3(sin(J.cy),0,cos(J.cy));var dr:=Vector3(-fo.z,0,fo.x);var w:Vector3=dr*(pouce.x*9.0+J.cmd.x*7.0*dt)+fo*(-pouce.y*11.0+J.cmd.y*7.0*dt);pouce=pouce*exp(-dt*22)
-		if w.length()<.012:
+		var main_:=w.length()>=.012
+		if not main_:
 			var b=null;var bm:=4.5
-			for e in J.E:if e.vivant and e.etat!="rend":var l_:float=e.pos().distance_to(C);if l_<bm:bm=l_;b=e
+			for e in J.E:if e.vivant and e.etat!="rend" and absf(angle_difference(J.cy,atan2(e.pos().x-P.x,e.pos().z-P.z)))<.5:var l_:float=e.pos().distance_to(C);if l_<bm:bm=l_;b=e
 			if b!=null:var z:Vector3=b.pos()-C;z.y=0;w=z.limit_length(dt*3.4)
 		var x:Vector3=C+w.limit_length(dt*16);var v_:Vector3=x-P;v_.y=0;var l:=v_.length();x=P+v_.normalized()*clampf(l,2.4,17) if l>.1 else P+fo*2.4
 		var mur:Dictionary=J.C.rayon(P+Vector3(0,1.6,0),Vector3(x.x,P.y+1.6,x.z),.25)
 		if mur.size():var u_:Vector3=(x-P);u_.y=0;u_=u_.normalized();var z_:float=Vector2(mur.p.x-P.x,mur.p.z-P.z).length()-1.0;x=P+u_*z_ if z_>2.0 else C
-		C=sol(Vector3(x.x,C.y,x.z),1.5);g0.y=lerpf(g0.y,H.po.plafond(C,8.6)-.5,1-exp(-dt*6));var oc:=angle_difference(J.cy,atan2(C.x-P.x,C.z-P.z));if absf(oc)>.16:J.cy+=(oc-signf(oc)*.16)*(1-exp(-dt*2.6))
+		C=sol(Vector3(x.x,C.y,x.z),1.5);g0.y=lerpf(g0.y,H.po.plafond(C,8.6)-.5,1-exp(-dt*6));var oc:=angle_difference(J.cy,atan2(C.x-P.x,C.z-P.z));if main_ and absf(oc)>.50:J.cy+=(oc-signf(oc)*.50)*(1-exp(-dt*2.6))
 	var ht:Vector3=C+g0
 	for a in d:
 		var rg:int=[1,2,0,3][a.i];var g:float=t*[1.1,-2.2,1.5,-3.0][rg]+rg;a.X=ht+Vector3(0,-.46*rg,0);a.R_=[4.1,3.0,1.95,1.1][rg]*smoothstep(.2+.08*rg,1.0,t);a.E_=[9.5,8.5,7.0,5.0][rg];a.axe=Vector3(sin(g)*.10,1,cos(g)*.10).normalized();a.roule=[1.6,-2.2,3.2,-4.6][rg]

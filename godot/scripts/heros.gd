@@ -7,7 +7,7 @@ var cib=null
 # un homme qui marche fait 5 km/h, qui trotte 12, un homme qui court fort 20 km/h ; les captures sont a ces allures
 const MARCHE:=1.38;const TROT:=3.2;const COURSE:=5.5
 var ex=null
-var imp:=.2;var por:=1.2;var tou:="wrist.R";var porte:=false;var vus:=[];var saut2:=0;var tl:=0.0;var tS:=0.0;var tE:=0.0;var tO:=0.0;var tamp:=0.0;var tB:=0.0;var roule:=false;var elan_:=0.0;var vs0:=7.6;var planant:=false;var grimpe:=false;var tg:=0.0;var tr:=0.0;var na:=0;var pf:=0;var cp:=1.0;var y0:=0.0;var ux:=0.0;var uz:=0.0;var repos:=0.0;var sang:=0.0;var trace:=false;var arme_:=true;var rage:=0.0;var dit_:=false;var po:Pouvoirs;var vi:Violets;var viol:=false;var ft:={}
+var imp:=.2;var por:=1.2;var tou:="wrist.R";var porte:=false;var vus:=[];var saut2:=0;var tl:=0.0;var tS:=0.0;var tE:=0.0;var tO:=0.0;var tamp:=0.0;var tB:=0.0;var roule:=false;var elan_:=0.0;var vs0:=7.6;var planant:=false;var grimpe:=false;var tg:=0.0;var tr:=0.0;var na:=0;var pf:=0;var cp:=1.0;var y0:=0.0;var ux:=0.0;var uz:=0.0;var repos:=0.0;var sang:=0.0;var trace:=false;var arme_:=true;var rage:=0.0;var dit_:=false;var po:Pouvoirs;var vi:Violets;var tV:=0.0;var ft:={}
 func _init(j:Jeu)->void:
 	J=j;p=Corps.new("duan");J.add_child(p);p.solf=func(x,z,y):return J.C.sol(x,z,y,.34)
 	p.joue("repos",0);p.maj(0);a=Anneaux.new(p);J.add_child(a);a.pose(0,Vector3.ZERO)
@@ -22,16 +22,31 @@ func _init(j:Jeu)->void:
 		J.pu.lueur(x,5.2 if plein else 3.2,.22 if plein else .176);J.vibre(28 if plein else 9)
 		if plein:J.secoue(.05);J.pu.bulle(x,.7,.22,.03);J.pu.arc(x,a.ra[d.c].K,.14,.7))
 	a.touche.connect(J.coupe_anneau)
-	a.trace_finie.connect(func():J.trait_fini())
+	a.trace_finie.connect(func():J.trait_fini(false))
 	po=Pouvoirs.new(self)
 func pos()->Vector3:return p.position
-# les anneaux qu'il a en main : les dix, ou les deux violets ; chacun sa reserve
-func ob():return vi if viol else a
-func pou():return vi.pv if viol else po
-func res()->float:return vi.jauge if viol else en
-func paie(x:float)->void:
-	if viol:vi.jauge=maxf(0,vi.jauge-x)
-	else:en=maxf(0,en-x)
+# les dix et les quatre violets obeissent ensemble. Chaque jeu a sa reserve : celui qui est a sec rentre, l'autre continue
+func violets(x:=0.0)->bool:return vi.peut()and vi.n=="" and vi.jauge>=x
+func reserve(x:float)->bool:return en>=x or violets(x)
+# rayon, faille, jugement : tant qu'ils durent, son corps leur appartient
+func tenu()->bool:return etat=="violet" and vi.n in["rayon","faille","jugement"]
+# un seul bouton, deux pouvoirs : le corps va au geste qui en a besoin, l'autre jeu part seul
+func pouvoirs()->void:
+	var o:bool=po.n=="" and en>=po.cout();var w:bool=violets(vi.pv.cout())
+	if not o and not w:
+		if po.n=="":J.vide()
+		return
+	if o:po.corps=not(w and vi.pv.besoin());o=po.lance()
+	if w:
+		vi.pv.corps=vi.pv.besoin()or not o and etat!="pouvoir"
+		if vi.pv.corps and po.n!="":po.corps=false
+		vi.pv.lance()
+func pouvoir_violet()->void:
+	# lance seul, il prend le corps ; les dix finissent sans lui ce qu'ils ont commence
+	if vi.n=="":
+		vi.pv.corps=etat!="pouvoir" or vi.pv.besoin()
+		if vi.pv.corps and etat=="pouvoir" and vi.jauge>=vi.pv.cout():po.corps=false
+	vi.pv.lance()
 func place_(x:Vector3,ry:float)->void:p.position=x;p.rotation.y=ry;p.pinit=false;y0=ry;vx=0;vz=0;vy=0
 func place(x:Vector3,ry:=0.0)->void:
 	p.position=x;p.rotation.y=ry;vx=0;vz=0;vy=0;p.pinit=false;y0=ry;p.bras=0;if etat in["franchit","pouvoir","violet"]:va("libre")
@@ -71,7 +86,7 @@ func choisit()->String:
 	return n
 func contacte(e)->void:p.contact=null if e==null else {"t":0.0,"im":imp,"os":tou,"cible":func():return e.p.os("spine03" if tou[0]=="f" else "spine01",Vector3(0,.04,.1)) if is_instance_valid(e) and is_instance_valid(e.p) else null}
 func coup()->void:
-	combo=combo%4+1 if dernier<.75 else 1;cib=J.vise_proche(dirv(),pos(),3.8);var n:=choisit();var c:Dictionary=Base.clips[n];porte=false;va("coup",n,.13,{"force":true,"vit":1.12});tou=c.touche;imp=c.impact/1.12;por=c.portee;contacte(cib);J.son("geste",pos(),.5,randf_range(.95,1.1))
+	combo=combo%4+1 if dernier<.75 else 1;cib=J.vise_proche(dirv(),pos(),3.8);var n:=choisit();var c:Dictionary=Base.clips[n];porte=false;va("coup",n,.13,{"force":true,"vit":1.12});vi.tcomb=0;tou=c.touche;imp=c.impact/1.12;por=c.portee;contacte(cib);J.son("geste",pos(),.5,randf_range(.95,1.1))
 func lourd()->void:cib=J.vise_proche(dirv(),pos(),6);porte=false;va("lourd","lourd",.22,{"force":true,"vit":1.05});var c:Dictionary=Base.clips.lourd;imp=c.impact/1.05;por=c.portee;tou=c.touche;contacte(cib);a.figure("poing",{"im":imp,"T":imp+.24,"os":"foot.L"});J.son("geste",pos(),.6,.7);combo=0
 func execute(e)->void:ex=e;porte=false;var d:Vector3=e.pos()-pos();p.tourne(atan2(d.x,d.z),.08);va("exec","exec",.12,{"force":true,"vit":.9});tou=Base.clips.exec.touche;imp=Base.clips.exec.impact/.9;por=1.45;inv=1.4;J.ralenti(.35,.7);e.etat="touche";contacte(e)
 func esquive()->void:
@@ -101,7 +116,8 @@ func souffle(R:float,dg:float,f:=1.0)->void:
 func debut_guide()->void:
 	if not arme_ or J.dragon.on or trace:return
 	J.trait_coupe()
-	if res()<8:J.vide();return
+	if tenu():return
+	if not reserve(8):J.vide();return
 	guide=true;tG=0;parti=false;p.couche("doigt_lance",.14)
 func lache_guide()->void:
 	guide=false;p.tient("")
@@ -142,8 +158,8 @@ func maj(dt:float)->void:
 	te+=dt;dernier+=dt;inv=maxf(0,inv-dt);sang=maxf(0,sang-dt*1.6);repos+=dt
 	if repos>4 and etat!="mort":pv=minf(pvm,pv+dt*(4 if J.combat else 16))
 	if not guide and not trace:en=minf(enm,en+dt*(7 if J.combat else 16))
-	tamp=maxf(0,tamp-dt);tE=maxf(0,tE-dt);tO=maxf(0,tO-dt);tS=maxf(0,tS-dt);tB=maxf(0,tB-dt)
-	if not J.libre:tamp=0;tE=0;tO=0;tS=0;tB=0
+	tamp=maxf(0,tamp-dt);tE=maxf(0,tE-dt);tO=maxf(0,tO-dt);tV=maxf(0,tV-dt);tS=maxf(0,tS-dt);tB=maxf(0,tB-dt)
+	if not J.libre:tamp=0;tE=0;tO=0;tV=0;tS=0;tB=0
 	if J.libre and c.presse("frappe"):tamp=.32
 	if J.libre and c.presse("esquive"):tE=.2
 	if J.libre and c.presse("saut"):tS=.15
@@ -154,8 +170,9 @@ func maj(dt:float)->void:
 	if sol and etat!="mort" and not trace:
 		if tE>0 and(annul or etat=="coup" or(etat=="touche" and te>.12))and etat!="esquive":tE=0;esquive()
 		elif annul and arme_ and rage>=100 and J.libre and c.presse("dragon"):dragon()
-		elif tO>0 and arme_ and viol and vi.n!="":tO=0;vi.pv.lance()
-		elif annul and tO>0 and arme_ and not guide and not vi.occupe():tO=0;pou().lance()
+		elif tO>0 and arme_ and etat=="violet" and vi.n!="":tO=0;vi.pv.lance()
+		elif annul and tO>0 and arme_ and not guide:tO=0;pouvoirs()
+		elif tV>0 and arme_ and not guide and(vi.n!="" or annul or etat=="pouvoir"):tV=0;pouvoir_violet()
 		elif annul and tamp>0 and not guide:
 			tamp=0
 			if J.a_finir!=null:execute(J.a_finir)
@@ -174,7 +191,7 @@ func maj(dt:float)->void:
 			for i in 14:var u:=i/14.0*TAU;J.fx.un(P+Vector3(cos(u)*.3,0,sin(u)*.3),Vector3(cos(u)*5,-1.2,sin(u)*5),.55,.16,1,Vector3(.24,.25,.28),.4)
 			for i in 4:var u:=i*1.6;J.pu.arc(P+Vector3(cos(u)*.3,0,sin(u)*.3),P+Vector3(cos(u)*1.1,-.7,sin(u)*1.1),.2,1)
 			for d in a.d:d.flash=1
-	if tB>0 and not guide and not trace and(etat in["libre","air"]or annul or(etat=="touche" and te>.15))and c.tient("guide"):
+	if tB>0 and not guide and not trace and not tenu()and(te>0 or etat in["libre","air"])and(etat in["libre","air"]or annul or(etat=="touche" and te>.15))and c.tient("guide"):
 		tB=0
 		if sol and etat!="libre":va("libre")
 		debut_guide()
@@ -287,10 +304,17 @@ func maj(dt:float)->void:
 		gravite(dt)
 	if guide:
 		tG+=dt
-		if not parti and tG>.15:parti=true;ob().lance();J.son("bond",P,.4,1.4);J.secoue(.06)
+		if not parti and tG>.15:
+			parti=true;var w:=violets(8)
+			if en>=8:a.lance()
+			if w:vi.lance()
+			J.son("bond",P,.4,1.4);J.secoue(.06)
 		if tG>.24 and p.nom_sur()!="doigt":p.tient("doigt")
-		paie(dt*(13.0 if viol else 11-J.am("guide")*1.5))
-		if res()<=0:lache_guide();J.vide()
+		if a.guide:
+			en=maxf(0,en-dt*(11-J.am("guide")*1.5));if en<=0:a.rappel()
+		if vi.guide:
+			vi.jauge=maxf(0,vi.jauge-dt*9);if vi.jauge<=0:vi.rappel()
+		if parti and not a.guide and not vi.guide:lache_guide();J.vide()
 		p.bras=lis(p.bras,clampf(J.cp,-1,.8),14,dt)
 		if etat=="air":vy=maxf(vy,-2.2)
 	else:p.bras=lis(p.bras,J.trait_haut if trace else 0.0,12,dt)
@@ -369,12 +393,14 @@ func saute()->void:
 	elan_=.07;p.tass=.17;p.ecrase(1.6)
 func bondit()->void:p.tass=0;vs0=7.6;va("air","saut0" if vit<1.4 else "saut3" if pf==1 else "saut2" if vit>4.2 else "saut",.10,{"force":true});p.tas.y=-1.2;J.cq.y-=.045;vy=7.6;sol=false;saut2=0;J.son("geste",pos(),.35,.8);J.fx.eau(pos(),8)
 func gravite(dt:float)->void:
+	# dans la faille, c'est le passage qui le porte : il ne tombe pas entre deux portails
+	if etat=="violet" and vi.n=="faille" and vi.pv.ph==1:sol=true;vy=0;elan_=0;return
 	var P:=pos();var s:=J.C.sol(P.x,P.z,P.y,.55 if sol else .3)
 	if elan_>0:
 		elan_-=dt
 		if elan_<=0:
 			elan_=0;p.tass=0
-			if sol and etat not in["mort","touche"]:bondit();return
+			if sol and etat not in["mort","touche","violet","pouvoir","onde"]:bondit();return
 	if sol:
 		tl=0
 		if P.y>s+.35:

@@ -20,7 +20,7 @@ func entree(e:InputEvent,ecran:Vector2)->void:
 				if trait_id<0:trait_id=e.index;L.append(e.position)
 			elif b.size():
 				bid[e.index]=b.n;_met(b.n,true)
-				if b.n=="guide" or b.n=="frappe" or b.n=="violet":did=e.index if did<0 else did
+				if b.n=="guide" or b.n=="frappe":did=e.index if did<0 else did
 			elif e.position.x<ecran.x*.42 and gid<0:gid=e.index;g0=e.position;gv=Vector2.ZERO;tire=0
 			elif did<0:did=e.index
 		else:
@@ -34,11 +34,11 @@ func entree(e:InputEvent,ecran:Vector2)->void:
 			var m:=ecran.y*.115;gv=(e.position-g0)/m;tire=gv.length()
 			if tire>2.5:g0=e.position-gv.normalized()*m*2.5;tire=2.5
 			gv=gv.limit_length(1)
-		elif bid.get(e.index,"")=="onde":rv+=e.relative
+		elif bid.get(e.index,"")in["onde","violet"]:rv+=e.relative
 		elif e.index==did:look+=e.relative*sens*.0044*(768/ecran.y)
 	elif e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		if trait_on:L.append((L[-1] if L.size() else ecran*.5)+e.relative)
-		elif tient("onde"):rv=(rv+e.relative).limit_length(120)
+		elif tient("onde")or tient("violet"):rv=(rv+e.relative).limit_length(120)
 		else:look+=e.relative*sens*.0024
 	elif e is InputEventMouseButton and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		if e.button_index==MOUSE_BUTTON_LEFT:_met("frappe",e.pressed)

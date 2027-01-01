@@ -43,10 +43,10 @@ func touche(dg:float,dir:Vector3,fort:=0.0,h:=0.0,anneau:=false)->bool:
 		if not t.lourd or fort>0 or enc%3==0:va("touche","e_touche1" if randf()<.5 else "e_touche2",.05,true);vx=dir.x*2.6;vz=dir.z*2.6
 	return true
 func lance(dir:Vector3,f:float,h:float)->void:va("vole","e_vole",.06,true);vx=dir.x*f;vz=dir.z*f;vy=h;sol=false;p.tourne(atan2(-dir.x,-dir.z));choque=false;at=false
-# saisi par les anneaux : il ne touche plus terre tant qu'on le tient
+# saisi par les anneaux : il ne touche plus terre tant qu'on le tient. Le premier qui le prend le garde
 var prise:=Callable();var kt:=9.0
 func saisi(f:Callable,k:=9.0)->bool:
-	if not vivant or boss or etat in["rend","fuite","mort"]:return false
+	if not vivant or boss or etat in["rend","fuite","mort","tenu"]:return false
 	gr.alerte=true;prise=f;kt=k*(.7 if t.lourd else 1.0);sol=false;vx=0;vz=0;vy=0;va("tenu","e_vole",.16,true,.42);if p.mail.has("arme")and p.mail.arme.visible and randf()<.5:p.arme(false)
 	return true
 func lache(dir:Vector3,f:float,h:float)->void:if etat=="tenu":prise=Callable();lance(dir,f,h)

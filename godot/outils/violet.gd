@@ -16,11 +16,9 @@ func bouton()->Button:
 func essaie(n:String):
 	await av(6.0);dit(n+" : anneaux violets la, etape %d calme %s vu %.2f"%[J.hist.etape,J.calme,J.H.vi.vu],J.H.vi.peut());print("    aide : ",J.hud.aide)
 	dit(n+" : sur les bras",J.H.vi.d.all(func(a):return a.et=="bras") and J.sauve_.has("brac"))
-	if J.H.viol:J.cmd._met("violet",true);await av(.1);J.cmd._met("violet",false)
-	J.cmd._met("violet",true);await av(.1);J.cmd._met("violet",false);await av(.2);dit(n+" : en main",J.H.viol)
-	J.cmd._met("guide",true);await av(.9);dit(n+" : suivent le doigt",J.H.vi.d.all(func(a):return a.et=="vol") and J.H.a.d.all(func(a):return a.etat=="bras"));J.cmd._met("guide",false);await av(2.2);dit(n+" : revenus sur les bras",not J.H.vi.dehors())
-	J.H.vi.jauge=100;J.cmd.num=0;await av(.8);dit(n+" : trou noir lance",J.H.vi.n=="sing");await av(4.5)
-	J.H.vi.jauge=100;J.cmd.num=1;await av(.8);dit(n+" : rayon lance",J.H.vi.n=="rayon");await av(4.0);dit(n+" : au repos",J.H.vi.n=="" and not J.H.vi.dehors())
+	J.cmd._met("guide",true);await av(.9);dit(n+" : les dix et les quatre suivent le doigt",J.H.vi.d.all(func(a):return a.et=="vol") and J.H.a.d.all(func(a):return a.etat!="bras"));J.cmd._met("guide",false);await av(2.2);dit(n+" : revenus sur les bras",not J.H.vi.dehors())
+	J.H.vi.jauge=100;J.H.vi.pv.choisit(0);J.cmd.num=1;await av(.8);dit(n+" : trou noir lance",J.H.vi.n=="sing");await av(4.5)
+	J.H.vi.jauge=100;J.H.vi.pv.choisit(1);J.cmd.num=1;await av(.8);dit(n+" : rayon lance",J.H.vi.n=="rayon");await av(4.0);dit(n+" : au repos",J.H.vi.n=="" and not J.H.vi.dehors())
 func _ready():
 	DirAccess.remove_absolute("user://jade.json") if FileAccess.file_exists("user://jade.json") else null
 	await nouv();dit("jamais joue : bouton present",bouton()!=null and not J.existe);bouton().pressed.emit();await essaie("jamais joue");dit("sauve a l'etape 2",J.sauve_.etape==2)
